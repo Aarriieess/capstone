@@ -19,7 +19,6 @@ class Recipe(Base):
     servings: Mapped[int] = mapped_column(
         Integer,
         nullable=False
-
     )
 
     instructions: Mapped[str] = mapped_column(
@@ -41,9 +40,9 @@ class Recipe(Base):
 
     difficulty: Mapped[str] = mapped_column(
         Enum(
-            "Beginner",
-            "Intermediate",
-            "Advanced",
+            "1",
+            "2",
+            "3",
             name="difficulty_enum",
         ),
         nullable=False,

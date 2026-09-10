@@ -49,9 +49,9 @@ def upgrade() -> None:
     )
 
     difficulty_enum = sa.Enum(
-        "Easy",
-        "Medium",
-        "Hard",
+        "Beginner",
+        "Intermediate",
+        "Advanced",
         name="difficulty_enum",
     )
 

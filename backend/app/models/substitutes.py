@@ -25,7 +25,7 @@ class Substitute(Base):
         nullable=False
     )
 
-    amount_ratio: Mapped[Decimal] = mapped_column(
+    amount_ratio: Mapped[Decimal] = mapped_column( 
         Numeric(10, 2),
         nullable=False
     )
