@@ -32,9 +32,9 @@ class RecipeIngredient(Base):
         nullable=True,
     )
 
-    unit: Mapped[str] = mapped_column(
+    unit: Mapped[str | None] = mapped_column(
         String,
-        nullable=False,
+        nullable=True,
     )
 
     is_required: Mapped[bool] = mapped_column(
