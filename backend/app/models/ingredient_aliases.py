@@ -1,6 +1,10 @@
+from typing import TYPE_CHECKING
 from sqlalchemy import BigInteger, ForeignKey, String, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.ingredients import Ingredient
 
 class IngredientAlias(Base):
     __tablename__ = "ingredient_aliases"
@@ -29,6 +33,7 @@ class IngredientAlias(Base):
         ),
     )
 
+    ingredient: Mapped["Ingredient"] = relationship(back_populates="aliases")
 
 
 

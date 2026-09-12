@@ -1,8 +1,13 @@
+from typing import TYPE_CHECKING
 from decimal import Decimal
 
 from sqlalchemy import BigInteger, Boolean, ForeignKey, Numeric
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.recipe_ingredients import RecipeIngredient
+    from app.models.ingredients import Ingredient
 
 class Substitute(Base):
     __tablename__ = "substitutes"
@@ -36,5 +41,7 @@ class Substitute(Base):
         nullable=False
     )
 
+    recipe_ingredient: Mapped["RecipeIngredient"] = relationship(back_populates="substitutes")
+    substitute_ingredient: Mapped["Ingredient"] = relationship()
 
 

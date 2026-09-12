@@ -1,9 +1,13 @@
+from typing import TYPE_CHECKING
 from datetime import datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import BigInteger, Boolean, DateTime, Enum, ForeignKey, Numeric, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.ingredients import Ingredient
 
 class IngredientPrice(Base):
     __tablename__ = "ingredient_prices"
@@ -35,7 +39,7 @@ class IngredientPrice(Base):
         nullable=True
     )
 
-    price_php: Mapped[Decimal] = mapped_column(
+    price: Mapped[Decimal] = mapped_column(
         Numeric(10, 2),
         nullable=False
     )
@@ -61,6 +65,10 @@ class IngredientPrice(Base):
         default=True,
         nullable=False
     )
+
+    ingredient: Mapped["Ingredient"] = relationship(back_populates="prices")
+
+    
 
 
 

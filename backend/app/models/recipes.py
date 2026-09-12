@@ -1,12 +1,17 @@
+from typing import TYPE_CHECKING
+
 from sqlalchemy import BigInteger, Boolean, Enum, Integer, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.recipe_ingredients import RecipeIngredient
 
 class Recipe(Base):
     __tablename__ = "recipes"
 
     recipe_id: Mapped[int] = mapped_column(
-        BigInteger, 
+        BigInteger,     
         primary_key=True,
         autoincrement=True
     )
@@ -40,9 +45,9 @@ class Recipe(Base):
 
     difficulty: Mapped[str] = mapped_column(
         Enum(
-            "1",
-            "2",
-            "3",
+            "Beginner",
+            "Intermediate",
+            "Advanced",
             name="difficulty_enum",
         ),
         nullable=False,
@@ -58,6 +63,8 @@ class Recipe(Base):
         default=True,
         nullable=False
     )
+
+    recipe_ingredients: Mapped[list["RecipeIngredient"]] = relationship(back_populates="recipe")
 
 
 

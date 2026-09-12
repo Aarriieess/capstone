@@ -1,11 +1,14 @@
+from typing import TYPE_CHECKING
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
 from sqlalchemy import UUID as SQLUUID, Boolean, DateTime, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
+if TYPE_CHECKING:
+    from app.models.favorites import Favorite
 
 class User(Base):
     __tablename__ = "users"
@@ -19,6 +22,7 @@ class User(Base):
     email: Mapped[str] = mapped_column(
         String,
         nullable=False,
+        unique=True
     )
 
     password_hash: Mapped[str] = mapped_column(
@@ -37,3 +41,6 @@ class User(Base):
         default=lambda: datetime.now(timezone.utc),
         nullable=False,
     )
+
+    favorites: Mapped[list["Favorite"]] = relationship(back_populates="user")
+    

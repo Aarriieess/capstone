@@ -1,5 +1,5 @@
 from app.models.ingredient_aliases import IngredientAlias
-from app.models.ingredients_prices import IngredientPrice
+from app.models.ingredient_prices import IngredientPrice
 from app.models.ingredients import Ingredient
 from app.models.recipe_ingredients import RecipeIngredient
 from app.models.recipes import Recipe
