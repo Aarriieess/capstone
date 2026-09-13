@@ -42,6 +42,6 @@ class Substitute(Base):
     )
 
     recipe_ingredient: Mapped["RecipeIngredient"] = relationship(back_populates="substitutes")
-    substitute_ingredient: Mapped["Ingredient"] = relationship()
+    ingredient: Mapped["Ingredient"] = relationship(back_populates="substitutes")
 
 

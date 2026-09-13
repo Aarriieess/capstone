@@ -1,8 +1,9 @@
 """Database engine and session configuration."""
 
+from collections.abc import Generator
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
 
@@ -26,3 +27,14 @@ def check_database_connection() -> bool:
         connection.execute(text("SELECT 1"))
 
     return True
+
+
+def get_db() -> Generator[Session, None, None]:
+    """Yield a database session and ensure it is closed after request completion."""
+    if SessionLocal is None:
+        raise RuntimeError("Database session factory is not configured.")
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()

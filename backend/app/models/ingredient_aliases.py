@@ -33,7 +33,7 @@ class IngredientAlias(Base):
         ),
     )
 
-    ingredient: Mapped["Ingredient"] = relationship(back_populates="aliases")
+    ingredient: Mapped["Ingredient"] = relationship(back_populates="alias")
 
 
 

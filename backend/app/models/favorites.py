@@ -47,4 +47,4 @@ class Favorite(Base):
     )
 
     user: Mapped["User"] = relationship(back_populates="favorites")
-    recipes: Mapped["Recipe"] = relationship(back_populates="favorites")
+    recipe: Mapped["Recipe"] = relationship(back_populates="favorites")

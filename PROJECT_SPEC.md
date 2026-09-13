@@ -80,7 +80,7 @@ Phase 1 uses a presence-only availability model. A user-confirmed canonical ingr
 
 `Ingredients` stores canonical ingredient identity only. Each ingredient has a stable ID, canonical name, and active/inactive state. It does not store a direct price.
 
-YOLO labels and manual-entry aliases resolve through `Ingredient_Aliases` to a canonical ingredient ID. This table stores only `alias_text` and the `ingredient_id` foreign key — there is no separate source-type field distinguishing a YOLO-origin alias from a manually entered one. Unknown detections may be shown for review, but must be mapped to a canonical ingredient or removed before confirmation. Phase 1 correction means selecting a canonical catalog ingredient; it does not support free-text ingredients outside that catalog.
+YOLO labels resolve directly through `Ingredient_Aliases` to a canonical ingredient ID. There is no manual entry of aliases; all `alias_text` records correspond strictly to the labels or classes from the trained YOLO model. Ingredients are not combined under shared aliases: distinct variants (for example, red bell pepper and green bell pepper) each maintain their own separate `Ingredient` and corresponding `Ingredient_Aliases` record. Unknown detections may be shown for review, but must be mapped to a canonical ingredient or removed before confirmation. Phase 1 correction means selecting a canonical catalog ingredient; it does not support free-text ingredients outside that catalog.
 
 ### 3.3 Recipe, Recipe Ingredient, and Substitution Data
 
@@ -247,7 +247,7 @@ YOLOv8 integration is not required for C0.
 - Recipe-specific substitutions are represented correctly.
 - Recipe ingredients retain base-serving quantities, units, `is_required`, and `is_core_ingredient`.
 - An ingredient can have multiple curated PHP package-price options with `source` and `updated_at`.
-- YOLO/manual labels resolve to canonical ingredient IDs via `Ingredient_Aliases`.
+- YOLO labels resolve to canonical ingredient IDs via `Ingredient_Aliases`.
 
 **Completion condition:** A recipe can be retrieved together with its ingredients, applicable substitutions, and ingredient package-price options.
 

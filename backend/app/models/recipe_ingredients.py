@@ -59,12 +59,6 @@ class RecipeIngredient(Base):
         nullable=True,
     )
 
-    recipe: Mapped["Recipe"] = relationship(
-        back_populates="recipe_ingredients"
-    )
-    
-    ingredient: Mapped["Ingredient"] = relationship(
-        back_populates="recipe_ingredients"
-    )
-
+    recipe: Mapped["Recipe"] = relationship(back_populates="recipe_ingredients")
+    ingredient: Mapped["Ingredient"] = relationship(back_populates="recipe_ingredients")
     substitutes: Mapped[list["Substitute"]] = relationship(back_populates="recipe_ingredient")

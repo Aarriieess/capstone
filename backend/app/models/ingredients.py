@@ -31,8 +31,8 @@ class Ingredient(Base):
     )
 
     recipe_ingredients: Mapped[list["RecipeIngredient"]] = relationship(back_populates="ingredient")
-    substitutes: Mapped[list["Substitute"]] = relationship(back_populates="substitute_ingredient")
-    aliases: Mapped["IngredientAlias"] = relationship(back_populates="ingredient")
+    substitutes: Mapped[list["Substitute"]] = relationship(back_populates="ingredient")
+    alias: Mapped["IngredientAlias"] = relationship(back_populates="ingredient")
     prices: Mapped[list["IngredientPrice"]] = relationship(back_populates="ingredient")
 
 

@@ -6,6 +6,7 @@ from app.db.base import Base
 
 if TYPE_CHECKING:
     from app.models.recipe_ingredients import RecipeIngredient
+    from app.models.favorites import Favorite
 
 class Recipe(Base):
     __tablename__ = "recipes"
@@ -65,6 +66,7 @@ class Recipe(Base):
     )
 
     recipe_ingredients: Mapped[list["RecipeIngredient"]] = relationship(back_populates="recipe")
+    favorites: Mapped[list["Favorite"]] = relationship(back_populates="recipe")
 
 
 
