@@ -9,6 +9,7 @@ from app.db.base import Base
 
 if TYPE_CHECKING:
     from app.models.favorites import Favorite
+    from app.models.refresh_tokens import RefreshToken
 
 class User(Base):
     __tablename__ = "users"
@@ -42,5 +43,6 @@ class User(Base):
         nullable=False,
     )
 
+    refresh_tokens: Mapped[list["RefreshToken"]] = relationship(back_populates="user")
     favorites: Mapped[list["Favorite"]] = relationship(back_populates="user")
     

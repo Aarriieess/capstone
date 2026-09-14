@@ -6,3 +6,4 @@ from app.models.recipes import Recipe
 from app.models.substitutes import Substitute
 from app.models.users import User
 from app.models.favorites import Favorite
+from app.models.refresh_tokens import RefreshToken
