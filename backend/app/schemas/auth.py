@@ -1,0 +1,27 @@
+from uuid import UUID
+from datetime import datetime
+from pydantic import BaseModel, EmailStr
+
+class UserRegisterRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+class UserLoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+class TokenResponse(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+
+class TokenRefreshRequest(BaseModel):
+    refresh_token: str
+
+class UserResponse(BaseModel):
+    model_config = {"from_attributes": True}
+    
+    user_id: UUID
+    email: EmailStr
+    is_active: bool
+    created_at: datetime
