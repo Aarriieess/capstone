@@ -1,0 +1,94 @@
+from datetime import datetime, timezone
+from uuid import UUID, uuid4
+from fastapi import HTTPException
+
+from app.models import User, RefreshToken
+from app.core.security import decode_token, hash_token, create_refresh_token, hash_password, verify_password, create_access_token
+from sqlalchemy.orm import Session
+
+def register_user(db: Session, email: str, password: str) -> User:
+    existing_user = db.query(User).filter(User.email == email).first()
+
+    if existing_user:
+        raise HTTPException(status_code=409, detail="Email is already registered.")
+    
+    hashed_password = hash_password(password)
+    new_user = User(email=email, password_hash=hashed_password)
+
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+
+    return new_user
+    
+
+def authenticate_user(db: Session, email: str, password: str) -> User:
+    user = db.query(User).filter(User.email == email).first()
+
+    if not user or not verify_password(password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid credentials.")
+    
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="Account is inactive.")
+    
+    return user 
+
+def create_session_tokens(db: Session, user: UUID) -> tuple[str, str]:
+    token_family = uuid4()
+    
+    access_token = create_access_token(user_id = user)
+    refresh_token = create_refresh_token(user_id = user, family_id = token_family)
+
+    exp_refresh = decode_token(refresh_token)["exp"]
+    expires_at = datetime.fromtimestamp(exp_refresh, tz = timezone.utc)
+
+    new_refresh_token = RefreshToken(
+        token_hash = hash_token(refresh_token), 
+        user_id = user, 
+        token_family = token_family,
+        expires_at = expires_at
+    )
+
+    db.add(new_refresh_token)
+    db.commit()
+
+    return access_token, refresh_token
+
+def rotate_refresh_token(db: Session, raw_refresh_token: str) -> tuple[str, str]:
+    payload = decode_token(raw_refresh_token)
+    token_family = payload["family"]
+
+    token_hash = hash_token(raw_refresh_token)
+    db_token = db.query(RefreshToken).filter(RefreshToken.token_hash == token_hash).first()
+
+    if not db_token:
+        raise HTTPException(status_code=401, detail="Invalid or revoked token.")
+    
+    if db_token.is_revoked:
+        db.query(RefreshToken).filter(
+            RefreshToken.token_family == db_token.token_family
+            ).update({'is_revoked': True})
+            
+        db.commit()
+        raise HTTPException(status_code=401, detail="Token reuse detected. Session terminated.")
+    
+    db_token.is_revoked = True
+    db.commit()
+    return create_session_tokens(db, db_token.user_id)
+
+def revoke_refresh_token(db: Session, raw_refresh_token: str) -> None:
+    hash_refresh_token = hash_token(raw_refresh_token)
+    db_token = db.query(RefreshToken).filter(RefreshToken.token_hash == hash_refresh_token).first()
+
+    if db_token:
+        db_token.is_revoked = True
+        db.commit()
+    
+
+
+
+    
+
+    
+
+
