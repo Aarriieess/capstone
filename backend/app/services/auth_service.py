@@ -19,8 +19,7 @@ def register_user(db: Session, email: str, password: str) -> User:
     db.commit()
     db.refresh(new_user)
 
-    return new_user
-    
+    return new_user   
 
 def authenticate_user(db: Session, email: str, password: str) -> User:
     user = db.query(User).filter(User.email == email).first()
