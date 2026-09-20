@@ -1,0 +1,125 @@
+from uuid import uuid4
+
+def test_register_success(client):
+    unique_email = f"test_{uuid4().hex[:8]}@example.com"
+    payload = {
+        "email": unique_email,
+        "password": "StrongPassword123!"
+    }
+    response = client.post("/auth/register", json=payload)
+    
+    assert response.status_code == 201
+    data = response.json()
+    assert data["email"] == unique_email
+    assert "user_id" in data
+    assert data["is_active"] is True
+    # Crucial security check: password must NEVER be in the response
+    assert "password" not in data
+    assert "password_hash" not in data
+
+
+def test_register_duplicate_email_fails(client):
+    unique_email = f"dup_{uuid4().hex[:8]}@example.com"
+    payload = {
+        "email": unique_email,
+        "password": "StrongPassword123!"
+    }
+    # First registration succeeds
+    first_response = client.post("/auth/register", json=payload)
+    assert first_response.status_code == 201
+
+    # Second registration with same email must fail with 409
+    second_response = client.post("/auth/register", json=payload)
+    assert second_response.status_code == 409
+
+
+def test_register_short_password_fails(client):
+    payload = {
+        "email": f"short_{uuid4().hex[:8]}@example.com",
+        "password": "123"  # Less than 8 chars
+    }
+    response = client.post("/auth/register", json=payload)
+    assert response.status_code == 422
+
+def test_login_success_and_access_me(client):
+    email = f"login_{uuid4().hex[:8]}@example.com"
+    password = "StrongPassword123!"
+
+    # 1. Register
+    client.post("/auth/register", json={"email": email, "password": password})
+
+    # 2. Login
+    login_res = client.post("/auth/login", json={"email": email, "password": password})
+    assert login_res.status_code == 200
+    tokens = login_res.json()
+    assert "access_token" in tokens
+    assert "refresh_token" in tokens
+    assert tokens["token_type"] == "bearer"
+
+    # 3. Access protected /me endpoint using the access token
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+    me_res = client.get("/auth/me", headers=headers)
+    assert me_res.status_code == 200
+    assert me_res.json()["email"] == email
+
+
+def test_login_invalid_password_fails(client):
+    email = f"fail_{uuid4().hex[:8]}@example.com"
+    client.post("/auth/register", json={"email": email, "password": "CorrectPassword123!"})
+
+    # Attempt login with wrong password
+    res = client.post("/auth/login", json={"email": email, "password": "WrongPassword123!"})
+    assert res.status_code == 401
+
+
+def test_protected_endpoint_without_token_fails(client):
+    # No Authorization header
+    res = client.get("/auth/me")
+    assert res.status_code in [401, 403]
+
+    # Invalid garbage token
+    res_bad = client.get("/auth/me", headers={"Authorization": "Bearer invalid.token.payload"})
+    assert res_bad.status_code == 401
+
+def test_refresh_token_rotation_and_reuse_detection(client):
+    email = f"refresh_{uuid4().hex[:8]}@example.com"
+    password = "StrongPassword123!"
+
+    # 1. Register & Login
+    client.post("/auth/register", json={"email": email, "password": password})
+    login_res = client.post("/auth/login", json={"email": email, "password": password})
+    tokens_v1 = login_res.json()
+    r_token_1 = tokens_v1["refresh_token"]
+
+    # 2. First refresh (Rotation) -> Succeeds and gives v2 tokens
+    refresh_res = client.post("/auth/refresh", json={"refresh_token": r_token_1})
+    assert refresh_res.status_code == 200
+    tokens_v2 = refresh_res.json()
+    r_token_2 = tokens_v2["refresh_token"]
+    assert r_token_2 != r_token_1
+
+    # 3. Reuse Detection: Presenting r_token_1 again MUST fail (it was already rotated!)
+    reuse_res = client.post("/auth/refresh", json={"refresh_token": r_token_1})
+    assert reuse_res.status_code == 401
+
+    # 4. Family Revocation: Because reuse was detected, r_token_2 is now also revoked
+    compromised_res = client.post("/auth/refresh", json={"refresh_token": r_token_2})
+    assert compromised_res.status_code == 401
+
+
+def test_logout_revokes_token(client):
+    email = f"logout_{uuid4().hex[:8]}@example.com"
+    password = "StrongPassword123!"
+
+    # 1. Register & Login
+    client.post("/auth/register", json={"email": email, "password": password})
+    login_res = client.post("/auth/login", json={"email": email, "password": password})
+    refresh_token = login_res.json()["refresh_token"]
+
+    # 2. Logout (Revoke) -> Returns 204 No Content
+    logout_res = client.post("/auth/logout", json={"refresh_token": refresh_token})
+    assert logout_res.status_code == 204
+
+    # 3. Attempting to refresh with the revoked token must fail
+    refresh_res = client.post("/auth/refresh", json={"refresh_token": refresh_token})
+    assert refresh_res.status_code == 401

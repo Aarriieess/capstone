@@ -32,8 +32,9 @@ def authenticate_user(db: Session, email: str, password: str) -> User:
     
     return user 
 
-def create_session_tokens(db: Session, user: UUID) -> tuple[str, str]:
-    token_family = uuid4()
+def create_session_tokens(db: Session, user: UUID, token_family: UUID | None = None ) -> tuple[str, str]:
+    if token_family is None:
+        token_family = uuid4()
     
     access_token = create_access_token(user_id = user)
     refresh_token = create_refresh_token(user_id = user, family_id = token_family)
@@ -54,11 +55,8 @@ def create_session_tokens(db: Session, user: UUID) -> tuple[str, str]:
     return access_token, refresh_token
 
 def rotate_refresh_token(db: Session, raw_refresh_token: str) -> tuple[str, str]:
-    payload = decode_token(raw_refresh_token)
-    token_family = payload["family"]
-
-    token_hash = hash_token(raw_refresh_token)
-    db_token = db.query(RefreshToken).filter(RefreshToken.token_hash == token_hash).first()
+    hash_refresh_token = hash_token(raw_refresh_token)
+    db_token = db.query(RefreshToken).filter(RefreshToken.token_hash == hash_refresh_token).first()
 
     if not db_token:
         raise HTTPException(status_code=401, detail="Invalid or revoked token.")
@@ -73,7 +71,7 @@ def rotate_refresh_token(db: Session, raw_refresh_token: str) -> tuple[str, str]
     
     db_token.is_revoked = True
     db.commit()
-    return create_session_tokens(db, db_token.user_id)
+    return create_session_tokens(db, db_token.user_id, token_family=db_token.token_family)
 
 def revoke_refresh_token(db: Session, raw_refresh_token: str) -> None:
     hash_refresh_token = hash_token(raw_refresh_token)
