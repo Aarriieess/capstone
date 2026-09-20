@@ -2,6 +2,11 @@
 
 from fastapi import FastAPI, HTTPException, status
 from sqlalchemy.exc import SQLAlchemyError
+from app.routers.auth import router as auth_router
+from app.core.rate_limit import limiter
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 
 from app.db.session import check_database_connection
 
@@ -26,3 +31,9 @@ def health_check() -> dict[str, str]:
         )
 
     return {"status": "ok", "database": "connected"}
+
+app.include_router(auth_router, prefix="/auth", tags=["authentication"])
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_middleware(SlowAPIMiddleware)   

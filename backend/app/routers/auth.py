@@ -5,12 +5,13 @@ from app.services.auth_service import create_session_tokens
 from app.services.auth_service import rotate_refresh_token
 from app.schemas.auth import TokenResponse
 from app.schemas.auth import UserLoginRequest
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.schemas.auth import UserRegisterRequest, UserResponse, TokenRefreshRequest
 from app.services.auth_service import register_user, authenticate_user
 from app.dependencies import get_current_user
+from app.core.rate_limit import limiter
 
 router = APIRouter()
 
@@ -20,7 +21,8 @@ def register(body: UserRegisterRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenResponse, status_code=200)
-def login(body: UserLoginRequest, db: Session = Depends(get_db)):
+@limiter.limit("5/minute")
+def login(request: Request, body: UserLoginRequest, db: Session = Depends(get_db)):
     user = authenticate_user(db, body.email, body.password)
     
     access_token, refresh_token = create_session_tokens(db, user.user_id) 
@@ -32,7 +34,8 @@ def login(body: UserLoginRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/refresh", response_model=TokenResponse, status_code=200)
-def refresh_token(body: TokenRefreshRequest, db: Session = Depends(get_db)):
+@limiter.limit("10/minute")
+def refresh_token(request: Request,body: TokenRefreshRequest, db: Session = Depends(get_db)):
     new_access_token, new_refresh_token = rotate_refresh_token(db, body.refresh_token)
     
     return TokenResponse(
