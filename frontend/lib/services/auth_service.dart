@@ -47,4 +47,47 @@ class AuthService {
       throw Exception(message);
     }
   }
+
+  Future<void> logout() async {
+    final refreshToken = await _tokenStorage.getRefreshToken();
+
+    if (refreshToken != null) {
+      try {
+        await _client.post(
+          Uri.parse('${ApiConfig.baseUrl}/auth/logout'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'refresh_token': refreshToken}),
+        );
+      } catch (_) {
+      }
+    }
+
+    await _tokenStorage.clearTokens();
+  }
+
+  Future<bool> refreshToken() async {
+    final refreshToken = await _tokenStorage.getRefreshToken();
+    if (refreshToken == null) {
+      return false;
+    }
+
+    final response = await _client.post(
+      Uri.parse('${ApiConfig.baseUrl}/auth/refresh'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'refresh_token': refreshToken}),
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      await _tokenStorage.saveTokens(
+        accessToken: data['access_token'],
+        refreshToken: data['refresh_token'],
+      );
+      return true;
+    } else {
+      await _tokenStorage.clearTokens();
+      return false;
+    }
+  }
+
 }
