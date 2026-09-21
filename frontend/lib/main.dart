@@ -1,15 +1,26 @@
 import 'package:flutter/material.dart';
-
 import 'config/api_config.dart';
+import 'screens/login_screen.dart';
+import 'screens/register_screen.dart';
+import 'services/auth_service.dart';
+import 'services/token_storage.dart';
 
-void main() {
-  runApp(const SakaLutoApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final tokenStorage = TokenStorage();
+  final token = await tokenStorage.getAccessToken();
+  final initialRoute = token != null ? SakaLutoApp.homeRoute : SakaLutoApp.loginRoute;
+
+  runApp(SakaLutoApp(initialRoute: initialRoute));
 }
 
 class SakaLutoApp extends StatelessWidget {
-  const SakaLutoApp({super.key});
+  final String initialRoute;
+  const SakaLutoApp({super.key, this.initialRoute = homeRoute});
 
   static const homeRoute = '/';
+  static const loginRoute = '/login';
+  static const registerRoute = '/register';
   static const appInfoRoute = '/app-info';
 
   @override
@@ -20,9 +31,11 @@ class SakaLutoApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
         useMaterial3: true,
       ),
-      initialRoute: homeRoute,
+      initialRoute: initialRoute,
       routes: {
         homeRoute: (_) => const HomePage(),
+        loginRoute: (_) => const LoginScreen(),
+        registerRoute: (_) => const RegisterScreen(),
         appInfoRoute: (_) => const AppInfoPage(),
       },
     );
@@ -35,7 +48,20 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('SakaLuto')),
+      appBar: AppBar(
+        title: const Text('SakaLuto'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Log Out',
+            onPressed: () async {
+              await AuthService().logout();
+              if (!context.mounted) return;
+              Navigator.of(context).pushReplacementNamed(SakaLutoApp.loginRoute);
+            },
+          ),
+        ],
+      ),
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
