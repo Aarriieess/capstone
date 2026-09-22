@@ -26,3 +26,5 @@ Thumbs.db
 
 # Backup archives
 *.zip
+
+**/ml-demo/
