@@ -3,6 +3,7 @@
 from fastapi import FastAPI, HTTPException, status
 from sqlalchemy.exc import SQLAlchemyError
 from app.routers.auth import router as auth_router
+from app.routers.detection import router as detection_router
 from app.core.rate_limit import limiter
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -37,3 +38,5 @@ app.include_router(auth_router, prefix="/auth", tags=["authentication"])
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(SlowAPIMiddleware)   
+
+app.include_router(detection_router, prefix="/detection", tags=["detection"])
