@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'config/api_config.dart';
+import 'screens/detection_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
 import 'services/auth_service.dart';
@@ -22,6 +23,7 @@ class SakaLutoApp extends StatelessWidget {
   static const loginRoute = '/login';
   static const registerRoute = '/register';
   static const appInfoRoute = '/app-info';
+  static const detectionRoute = '/detection';
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +39,7 @@ class SakaLutoApp extends StatelessWidget {
         loginRoute: (_) => const LoginScreen(),
         registerRoute: (_) => const RegisterScreen(),
         appInfoRoute: (_) => const AppInfoPage(),
+        detectionRoute: (_) => const DetectionScreen(),
       },
     );
   }
@@ -63,17 +66,43 @@ class HomePage extends StatelessWidget {
         ],
       ),
       body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('SakaLuto foundation is ready.'),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () =>
-                  Navigator.of(context).pushNamed(SakaLutoApp.appInfoRoute),
-              child: const Text('App information'),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.restaurant_menu, size: 72, color: Colors.green),
+              const SizedBox(height: 16),
+              const Text(
+                'Welcome to SakaLuto',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Snap a photo of your fresh ingredients to get started.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.black54),
+              ),
+              const SizedBox(height: 28),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.camera_alt),
+                  label: const Text('Scan Ingredients'),
+                  onPressed: () => Navigator.of(context).pushNamed(SakaLutoApp.detectionRoute),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () =>
+                      Navigator.of(context).pushNamed(SakaLutoApp.appInfoRoute),
+                  child: const Text('App Information'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
