@@ -15,11 +15,16 @@ class AuthService {
         _client = client ?? http.Client();
 
   Future<void> register(String email, String password) async {
-    final response = await _client.post(
-      Uri.parse('${ApiConfig.baseUrl}/auth/register'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'email': email, 'password': password}),
-    );
+    final response = await _client
+        .post(
+          Uri.parse('${ApiConfig.baseUrl}/auth/register'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'email': email, 'password': password}),
+        )
+        .timeout(
+          const Duration(seconds: 10),
+          onTimeout: () => throw Exception('Connection timed out. Please check your network or server connection.'),
+        );
 
     if (response.statusCode != 201) {
       final errorData = jsonDecode(response.body);
@@ -29,11 +34,16 @@ class AuthService {
   }
 
   Future<void> login(String email, String password) async {
-    final response = await _client.post(
-      Uri.parse('${ApiConfig.baseUrl}/auth/login'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'email': email, 'password': password}),
-    );
+    final response = await _client
+        .post(
+          Uri.parse('${ApiConfig.baseUrl}/auth/login'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'email': email, 'password': password}),
+        )
+        .timeout(
+          const Duration(seconds: 10),
+          onTimeout: () => throw Exception('Connection timed out. Please check your network or server connection.'),
+        );
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
@@ -53,12 +63,15 @@ class AuthService {
 
     if (refreshToken != null) {
       try {
-        await _client.post(
-          Uri.parse('${ApiConfig.baseUrl}/auth/logout'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'refresh_token': refreshToken}),
-        );
+        await _client
+            .post(
+              Uri.parse('${ApiConfig.baseUrl}/auth/logout'),
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode({'refresh_token': refreshToken}),
+            )
+            .timeout(const Duration(seconds: 3));
       } catch (_) {
+        // Network timeout or offline should not prevent local token clearing
       }
     }
 

@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../models/detection.dart';
 import '../services/detection_service.dart';
+import 'confirmation_screen.dart';
 
 class DetectionScreen extends StatefulWidget {
   const DetectionScreen({super.key});
@@ -355,6 +356,25 @@ class _DetectionScreenState extends State<DetectionScreen> {
               );
             },
           ),
+        if (detections.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => ConfirmationScreen(
+                      initialDetections: detections,
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.arrow_forward),
+              label: const Text('Review & Confirm Ingredients'),
+            ),
+          ),
+        ],
       ],
     );
   }

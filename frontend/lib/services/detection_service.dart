@@ -46,7 +46,10 @@ class DetectionService {
       ),
     );
 
-    final streamedResponse = await _client.send(request);
+    final streamedResponse = await _client.send(request).timeout(
+      const Duration(seconds: 15),
+      onTimeout: () => throw Exception('Image scan timed out. Ensure the backend server is reachable.'),
+    );
     final response = await http.Response.fromStream(streamedResponse);
 
     if (response.statusCode == 200) {
