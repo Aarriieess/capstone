@@ -5,6 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.routers.auth import router as auth_router
 from app.routers.detection import router as detection_router
 from app.core.rate_limit import limiter
+from app.routers.ingredients import router as ingredients_router
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
@@ -40,3 +41,4 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(SlowAPIMiddleware)   
 
 app.include_router(detection_router, prefix="/detection", tags=["detection"])
+app.include_router(ingredients_router, prefix="/ingredients", tags=["ingredients"])
