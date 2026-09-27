@@ -326,14 +326,25 @@ class _DetectionScreenState extends State<DetectionScreen> {
                     ),
                   ),
                   title: Text(
-                    item.displayName.toUpperCase(),
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    item.displayName,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                   ),
-                  subtitle: Text(
-                    item.ingredientId != null
-                        ? 'Normalized (ID: ${item.ingredientId})'
-                        : 'Unmapped ingredient',
-                    style: theme.textTheme.bodySmall,
+                  subtitle: Row(
+                    children: [
+                      Icon(
+                        isHighConfidence ? Icons.check_circle_outline : Icons.warning_amber_rounded,
+                        size: 14,
+                        color: isHighConfidence ? Colors.green.shade700 : Colors.orange.shade800,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        isHighConfidence ? 'Detected' : 'Needs review',
+                        style: TextStyle(
+                          color: isHighConfidence ? Colors.green.shade700 : Colors.orange.shade800,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ),
                   trailing: Chip(
                     label: Text(

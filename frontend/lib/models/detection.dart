@@ -2,6 +2,7 @@ class DetectionItem {
   final String label;
   final double confidence;
   final int? ingredientId;
+  final String? ingredientName;
   final String? aliasText;
   final List<double>? box;
 
@@ -9,6 +10,7 @@ class DetectionItem {
     required this.label,
     required this.confidence,
     this.ingredientId,
+    this.ingredientName,
     this.aliasText,
     this.box,
   });
@@ -18,6 +20,7 @@ class DetectionItem {
       label: json['label'] as String,
       confidence: (json['confidence'] as num).toDouble(),
       ingredientId: json['ingredient_id'] as int?,
+      ingredientName: json['ingredient_name'] as String?,
       aliasText: json['alias_text'] as String?,
       box: (json['box'] as List<dynamic>?)
           ?.map((e) => (e as num).toDouble())
@@ -27,8 +30,13 @@ class DetectionItem {
 
   String get formattedConfidence => '${(confidence * 100).toStringAsFixed(1)}%';
 
-  String get displayName =>
-      aliasText ?? label;
+  String get displayName {
+    if (ingredientName != null && ingredientName!.trim().isNotEmpty) {
+      return ingredientName!;
+    }
+    final raw = (aliasText != null && aliasText!.trim().isNotEmpty) ? aliasText! : label;
+    return raw.replaceAll('_', ' ');
+  }
 }
 
 class DetectionResponse {

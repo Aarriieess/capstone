@@ -41,12 +41,18 @@ def detect_ingredients(
             alias = db.query(IngredientAlias).filter(IngredientAlias.alias_text == label).first()
             ingredient_id = alias.ingredient_id if alias else None
             alias_text = alias.alias_text if alias else label
+            ingredient_name = (
+                alias.ingredient.name
+                if (alias and alias.ingredient)
+                else label.replace("_", " ").title()
+            )
 
             detections.append(
                 DetectionItemResponse(
                     label=label,
                     confidence=confidence,
                     ingredient_id=ingredient_id,
+                    ingredient_name=ingredient_name,
                     alias_text=alias_text,
                     box=coords,
                 )

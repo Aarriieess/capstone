@@ -19,6 +19,7 @@ class ConfirmationScreen extends StatefulWidget {
 class _ConfirmationScreenState extends State<ConfirmationScreen> {
   final IngredientsService _ingredientsService = IngredientsService();
   final List<Ingredient> _confirmedIngredients = [];
+  final Map<int, int> _detectionCounts = {};
 
   @override
   void initState() {
@@ -27,17 +28,19 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
   }
 
   void _populateFromDetections() {
-    final seenIds = <int>{};
-
     for (final item in widget.initialDetections) {
-      if (item.ingredientId != null && !seenIds.contains(item.ingredientId)) {
-        seenIds.add(item.ingredientId!);
-        _confirmedIngredients.add(
-          Ingredient(
-            ingredientId: item.ingredientId!,
-            name: item.displayName,
-          ),
-        );
+      if (item.ingredientId != null) {
+        _detectionCounts[item.ingredientId!] =
+            (_detectionCounts[item.ingredientId!] ?? 0) + 1;
+
+        if (!_confirmedIngredients.any((i) => i.ingredientId == item.ingredientId)) {
+          _confirmedIngredients.add(
+            Ingredient(
+              ingredientId: item.ingredientId!,
+              name: item.displayName,
+            ),
+          );
+        }
       }
     }
   }
@@ -68,6 +71,28 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
     });
   }
 
+  void _editIngredient(int index, Ingredient newIngredient) {
+    final alreadyExists = _confirmedIngredients.asMap().entries.any(
+      (entry) =>
+          entry.key != index &&
+          entry.value.ingredientId == newIngredient.ingredientId,
+    );
+
+    if (alreadyExists) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${newIngredient.name} is already in the list.'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _confirmedIngredients[index] = newIngredient;
+    });
+  }
+
   Future<void> _showAddIngredientModal() async {
     await showModalBottomSheet<void>(
       context: context,
@@ -76,6 +101,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) => _AddIngredientSheet(
+        title: 'Add Ingredient',
         ingredientsService: _ingredientsService,
         onIngredientSelected: (ingredient) {
           _addIngredient(ingredient);
@@ -85,9 +111,26 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
     );
   }
 
-  void _finalizeConfirmation() {
-    final ids = _confirmedIngredients.map((e) => e.ingredientId).toList();
+  Future<void> _showEditIngredientModal(int index) async {
+    final current = _confirmedIngredients[index];
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => _AddIngredientSheet(
+        title: 'Replace "${current.name}"',
+        ingredientsService: _ingredientsService,
+        onIngredientSelected: (ingredient) {
+          _editIngredient(index, ingredient);
+          Navigator.of(context).pop();
+        },
+      ),
+    );
+  }
 
+  void _finalizeConfirmation() {
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
@@ -96,10 +139,10 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Confirmed ${ids.length} ingredients:'),
+            Text('Confirmed ${_confirmedIngredients.length} ingredients:'),
             const SizedBox(height: 8),
             Text(
-              _confirmedIngredients.map((e) => '• ${e.name} (ID: ${e.ingredientId})').join('\n'),
+              _confirmedIngredients.map((e) => '• ${e.name}').join('\n'),
               style: const TextStyle(fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 12),
@@ -145,7 +188,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                           ),
                         ),
                         Text(
-                          'Remove mistakes or add missing items',
+                          'Remove mistakes or edit detected items',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -192,6 +235,8 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                       separatorBuilder: (context, index) => const SizedBox(height: 8),
                       itemBuilder: (context, index) {
                         final item = _confirmedIngredients[index];
+                        final count = _detectionCounts[item.ingredientId];
+
                         return Card(
                           elevation: 0,
                           color: theme.colorScheme.surfaceContainerLow,
@@ -209,16 +254,37 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                             ),
                             title: Text(
                               item.name,
-                              style: const TextStyle(fontWeight: FontWeight.bold),
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                             ),
-                            subtitle: Text('Canonical ID: ${item.ingredientId}'),
-                            trailing: IconButton(
-                              icon: Icon(
-                                Icons.delete_outline,
-                                color: theme.colorScheme.error,
+                            subtitle: Text(
+                              (count != null && count > 1)
+                                  ? 'Detected $count times'
+                                  : 'Confirmed',
+                              style: TextStyle(
+                                color: (count != null && count > 1)
+                                    ? theme.colorScheme.primary
+                                    : Colors.green.shade700,
+                                fontWeight: FontWeight.w500,
+                                fontSize: 13,
                               ),
-                              tooltip: 'Remove',
-                              onPressed: () => _removeIngredient(index),
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.edit_outlined),
+                                  tooltip: 'Edit / Replace',
+                                  onPressed: () => _showEditIngredientModal(index),
+                                ),
+                                IconButton(
+                                  icon: Icon(
+                                    Icons.delete_outline,
+                                    color: theme.colorScheme.error,
+                                  ),
+                                  tooltip: 'Remove',
+                                  onPressed: () => _removeIngredient(index),
+                                ),
+                              ],
                             ),
                           ),
                         );
@@ -254,10 +320,12 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
 }
 
 class _AddIngredientSheet extends StatefulWidget {
+  final String title;
   final IngredientsService ingredientsService;
   final ValueChanged<Ingredient> onIngredientSelected;
 
   const _AddIngredientSheet({
+    this.title = 'Add Ingredient',
     required this.ingredientsService,
     required this.onIngredientSelected,
   });
@@ -329,10 +397,13 @@ class _AddIngredientSheetState extends State<_AddIngredientSheet> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Add Ingredient',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+                  Expanded(
+                    child: Text(
+                      widget.title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   IconButton(
@@ -406,7 +477,6 @@ class _AddIngredientSheetState extends State<_AddIngredientSheet> {
         final item = _results[index];
         return ListTile(
           title: Text(item.name),
-          subtitle: Text('ID: ${item.ingredientId}'),
           trailing: const Icon(Icons.add_circle_outline),
           onTap: () => widget.onIngredientSelected(item),
         );
