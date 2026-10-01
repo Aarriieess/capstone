@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/detection.dart';
 import '../models/ingredient.dart';
 import '../services/ingredients_service.dart';
+import 'recipe_match_screen.dart';
 
 class ConfirmationScreen extends StatefulWidget {
   final List<DetectionItem> initialDetections;
@@ -131,33 +132,15 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
   }
 
   void _finalizeConfirmation() {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Ingredients Confirmed!'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Confirmed ${_confirmedIngredients.length} ingredients:'),
-            const SizedBox(height: 8),
-            Text(
-              _confirmedIngredients.map((e) => '• ${e.name}').join('\n'),
-              style: const TextStyle(fontWeight: FontWeight.w500),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Ready for Checkpoint C5: Recipe Matching!',
-              style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
-            ),
-          ],
+    final ids = _confirmedIngredients.map((e) => e.ingredientId).toList();
+    final names = _confirmedIngredients.map((e) => e.name).toList();
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => RecipeMatchScreen(
+          ingredientIds: ids,
+          confirmedIngredientNames: names,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('OK'),
-          ),
-        ],
       ),
     );
   }
