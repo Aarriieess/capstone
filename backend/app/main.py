@@ -6,6 +6,7 @@ from app.routers.auth import router as auth_router
 from app.routers.detection import router as detection_router
 from app.core.rate_limit import limiter
 from app.routers.ingredients import router as ingredients_router
+from app.routers.recipes import router as recipes_router
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
@@ -42,3 +43,5 @@ app.add_middleware(SlowAPIMiddleware)
 
 app.include_router(detection_router, prefix="/detection", tags=["detection"])
 app.include_router(ingredients_router, prefix="/ingredients", tags=["ingredients"])
+
+app.include_router(recipes_router, prefix="/recipes", tags=["recipes"])
