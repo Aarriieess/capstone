@@ -1,0 +1,73 @@
+recipe,ingredient,is_core_ingredient,quantity,unit,note
+Adobong Manok,Chicken,true,1,KG,cut into serving pieces
+Adobong Manok,Garlic,true,40,G,"about 8 cloves, crushed"
+Adobong Manok,Soy Sauce,true,120,ML,1/2 cup
+Adobong Manok,Vinegar,true,80,ML,1/3 cup
+Adobong Manok,Onion,false,1,PIECE,sliced
+Adobong Manok,Bay Leaf,false,3,PIECE,
+Adobong Manok,Black Pepper,false,,,1 tsp whole peppercorns
+Adobong Manok,Cooking Oil,false,30,ML,2 tbsp
+Adobong Manok,Water,false,250,ML,1 cup
+Adobong Manok,Salt,false,,,to taste
+Adobong Baboy,Pork,true,1,KG,"pork belly or shoulder, cubed"
+Adobong Baboy,Garlic,true,40,G,"about 8 cloves, crushed"
+Adobong Baboy,Soy Sauce,true,120,ML,1/2 cup
+Adobong Baboy,Vinegar,true,80,ML,1/3 cup
+Adobong Baboy,Onion,false,1,PIECE,sliced
+Adobong Baboy,Bay Leaf,false,3,PIECE,
+Adobong Baboy,Black Pepper,false,,,1 tsp whole peppercorns
+Adobong Baboy,Cooking Oil,false,30,ML,2 tbsp
+Adobong Baboy,Water,false,250,ML,1 cup
+Adobong Kangkong,Kangkong,true,500,G,"2 bundles, stalks and leaves"
+Adobong Kangkong,Garlic,true,30,G,"about 6 cloves, minced"
+Adobong Kangkong,Soy Sauce,true,60,ML,1/4 cup
+Adobong Kangkong,Vinegar,true,40,ML,3 tbsp
+Adobong Kangkong,Onion,false,1,PIECE,sliced
+Adobong Kangkong,Cooking Oil,false,30,ML,2 tbsp
+Adobong Kangkong,Black Pepper,false,,,to taste
+Adobong Kangkong,Water,false,60,ML,1/4 cup
+Sinigang na Hipon,Shrimp,true,500,G,heads on
+Sinigang na Hipon,Tamarind Mix,true,1,PIECE,"1 sachet, 40 g"
+Sinigang na Hipon,Tomato,true,2,PIECE,quartered
+Sinigang na Hipon,Onion,true,1,PIECE,quartered
+Sinigang na Hipon,Kangkong,true,200,G,1 bundle
+Sinigang na Hipon,Radish,false,1,PIECE,sliced
+Sinigang na Hipon,String Beans,false,100,G,cut into 2-inch pieces
+Sinigang na Hipon,Long Green Chili,false,2,PIECE,
+Sinigang na Hipon,Eggplant,false,1,PIECE,sliced
+Sinigang na Hipon,Fish Sauce,false,30,ML,2 tbsp
+Sinigang na Hipon,Water,false,1500,ML,6 cups
+Daing na Bangus,Bangus,true,500,G,"1 medium bangus, butterflied"
+Daing na Bangus,Garlic,true,40,G,"about 8 cloves, minced"
+Daing na Bangus,Vinegar,true,120,ML,1/2 cup
+Daing na Bangus,Black Pepper,false,,,1 tsp
+Daing na Bangus,Salt,false,,,1 tbsp
+Daing na Bangus,Cooking Oil,false,120,ML,for frying
+Beef Kare-Kare,Beef,true,1,KG,"oxtail or shank, cut into pieces"
+Beef Kare-Kare,Peanut Butter,true,120,G,1/2 cup
+Beef Kare-Kare,Bagoong Alamang,true,60,G,served on the side
+Beef Kare-Kare,Eggplant,true,2,PIECE,sliced
+Beef Kare-Kare,String Beans,false,100,G,cut into 2-inch pieces
+Beef Kare-Kare,Okra,false,6,PIECE,
+Beef Kare-Kare,Onion,false,1,PIECE,chopped
+Beef Kare-Kare,Garlic,false,20,G,"about 4 cloves, minced"
+Beef Kare-Kare,Annatto Powder,false,,,2 tbsp annatto water
+Beef Kare-Kare,Cooking Oil,false,30,ML,2 tbsp
+Beef Kare-Kare,Water,false,1500,ML,6 cups
+Beef Kare-Kare,Salt,false,,,to taste
+Tortang Talong,Eggplant,true,4,PIECE,long eggplants
+Tortang Talong,Egg,true,3,PIECE,beaten
+Tortang Talong,Cooking Oil,false,60,ML,for frying
+Tortang Talong,Salt,false,,,to taste
+Tortang Talong,Onion,false,1,PIECE,"optional, chopped"
+Pancit Bihon,Bihon Noodles,true,250,G,1 pack
+Pancit Bihon,Chicken,true,250,G,boiled and shredded
+Pancit Bihon,Carrot,true,100,G,"1 medium carrot, julienned"
+Pancit Bihon,Cabbage,true,200,G,shredded
+Pancit Bihon,Soy Sauce,true,45,ML,3 tbsp
+Pancit Bihon,Garlic,false,20,G,"about 4 cloves, minced"
+Pancit Bihon,Onion,false,1,PIECE,sliced
+Pancit Bihon,Calamansi,false,4,PIECE,served on the side
+Pancit Bihon,Cooking Oil,false,30,ML,2 tbsp
+Pancit Bihon,Water,false,500,ML,2 cups
+Pancit Bihon,Black Pepper,false,,,to taste

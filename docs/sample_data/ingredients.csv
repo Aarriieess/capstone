@@ -1,0 +1,32 @@
+name,allergy,diet_flag
+Chicken,none,MEAT
+Pork,none,MEAT|PORK
+Beef,none,MEAT
+Shrimp,SHELLFISH,SHELLFISH
+Bangus,FISH,FISH
+Egg,EGG,EGG
+Garlic,none,none
+Onion,none,none
+Tomato,none,none
+Eggplant,none,none
+String Beans,none,none
+Okra,none,none
+Kangkong,none,none
+Carrot,none,none
+Cabbage,none,none
+Radish,none,none
+Long Green Chili,none,none
+Soy Sauce,SOY|WHEAT,none
+Vinegar,none,none
+Calamansi,none,none
+Fish Sauce,FISH,FISH
+Tamarind Mix,none,none
+Bagoong Alamang,SHELLFISH,SHELLFISH
+Peanut Butter,PEANUT,none
+Bihon Noodles,none,none
+Annatto Powder,none,none
+Bay Leaf,none,none
+Black Pepper,none,none
+Salt,none,none
+Cooking Oil,none,none
+Water,none,none

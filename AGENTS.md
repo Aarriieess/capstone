@@ -295,3 +295,45 @@ My goal is to finish this project with the ability to explain:
 * How to reproduce its important parts myself
 
 Optimize for **my learning, understanding, and independence**, not for the fastest possible implementation.
+
+
+# SakaLuto: instructions for coding agents
+
+## What this project is
+
+SakaLuto is a capstone app that recommends Filipino dishes from the ingredients a user has. Stack: Flutter app, FastAPI backend, PostgreSQL, SQLAlchemy 2.0, Alembic, YOLOv8. Detection is stateless. The user reviews and confirms the ingredient list, and recommendations are computed on every request.
+
+## Source of truth (read these before writing code)
+
+- `docs/PROJECT_SPEC.md`: rules, API, and checkpoints C0 to C11. If this file, old code, or a guess disagrees with the spec, the spec wins.
+- `docs/DATABASE_SCHEMA.md`: tables, columns, and ENUMs.
+- `docs/DATA_METHODOLOGY.md`: how data is classified, derived, and priced.
+- `docs/C5_TASKS.md`: the current checkpoint tasks.
+- `docs/sample_data/`: MOCK CSV files showing the import format, plus a reference checker (`sample_data_check.py`).
+
+## Current target
+
+Checkpoint **C5: Schema v3 and seed data**. C0 to C4 already exist from an earlier version (V1) and may need changes to match v3. Do not start later checkpoints until C5 is verified.
+
+## Rules that are easy to get wrong
+
+1. **Foods to avoid are hard filters.** Remove recipes with an allergy or dietary conflict before any ranking. A conflict never just lowers a score. User preference fields can be NULL (the user skipped them): convert NULL to an empty list before the query. Recipe arrays are NOT NULL with an empty default.
+2. **Core vs non-core.** `is_core_ingredient` marks what completes the dish. Completeness = (available + substituted core) / total core. Non-core ingredients never change completeness or cost, but they still count for nutrition, allergens, and display.
+3. **Nothing is assumed available.** Salt, pepper, oil, and water are ordinary ingredients, normally non-core.
+4. **Substitutes** belong to one recipe ingredient and have their own `quantity` and `unit`. They count only if the substitute is in the user's confirmed list. Dish-defining ingredients have no substitutes.
+5. **Allergens and diet are never typed per recipe.** Tags live on `Ingredients` (`allergy`, `diet_flag`). The seed script derives each recipe's `allergy` and `dietary_pattern` from its ingredients and its substitutes. Any ingredient used with a NULL tag stops the seed.
+6. **CSV imports use names, not IDs.** The seed script resolves names to IDs, reports the file, row, and a likely fix on a bad name, and loads in this order: ingredients, detection labels, recipes, recipe ingredients, substitutes, nutrition, videos, prices.
+7. **Cost.** Price source priority: `DA_SJDM_PUBLIC_MARKET`, then `DA_REGION_3`, then `SM_CITY_SJDM`. Only compatible units count (mass, volume, or count). Pick the lowest-cost combination of packages. If there is no compatible price, the cost is unavailable, never zero. The budget score uses the missing core cost at the recipe's base servings.
+8. **Nutrition** is stored per serving per recipe as an estimate. It does not change with servings or substitutes. There is no per-ingredient nutrition table.
+9. **Ranking.** Use the dynamic weights in spec section 3.7 (60/25/15 when nutrition and budget are both present) and the stated tie-breakers. Never show a match percentage to the user.
+10. **Detection is stateless.** Raw YOLO output never reaches the recommendation engine. Only confirmed canonical ingredient IDs do.
+11. **Auth.** JWT access tokens plus rotating, hashed refresh tokens with reuse detection. Every endpoint except register, login, refresh, and health requires a valid access token.
+
+## How to work
+
+- Follow spec section 9: understand, inspect the existing code, plan, implement, test, review. One checkpoint at a time, and no Phase 2 or Phase 3 features.
+- Before changing V1 code, summarize what exists and what will change. Ask before anything destructive (dropping tables, deleting data).
+- Alembic migrations: create each ENUM type once, and use `create_type=False` on array columns.
+- Run the relevant tests after each change. Do not mark a checkpoint complete without verification, and do not replace real functionality with mocks.
+- Keep it simple: no Redis, queues, or microservices.
+- When you finish a task, report what is done, what is not done, blockers, and important decisions.

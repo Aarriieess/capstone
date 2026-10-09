@@ -1,0 +1,29 @@
+ingredient,source,amount,unit,price,price_date,source_note
+Chicken,DA_SJDM_PUBLIC_MARKET,1,KG,195,2026-10-06,"mock price; both sources exist, so the SJDM market wins"
+Chicken,SM_CITY_SJDM,1,KG,230,2026-10-05,mock price
+Pork,DA_REGION_3,1,KG,320,2026-10-06,median of the listed Region 3 markets (SJDM market shows N/A)
+Pork,SM_CITY_SJDM,1,KG,340,2026-10-05,mock price
+Beef,SM_CITY_SJDM,1,KG,520,2026-10-05,mock price; only source available
+Shrimp,DA_REGION_3,1,KG,520,2026-10-06,median of the listed Region 3 markets
+Bangus,DA_SJDM_PUBLIC_MARKET,1,KG,230,2026-10-06,mock price
+Egg,DA_SJDM_PUBLIC_MARKET,1,PIECE,9,2026-10-06,per-piece price shown by the source
+Garlic,DA_SJDM_PUBLIC_MARKET,1,KG,180,2026-10-06,mock price
+Onion,DA_SJDM_PUBLIC_MARKET,1,PIECE,12,2026-10-06,"per-piece estimate from the kg price, assuming about 100 g each"
+Tomato,DA_SJDM_PUBLIC_MARKET,1,PIECE,8,2026-10-06,"per-piece estimate from the kg price, assuming about 80 g each"
+Eggplant,DA_SJDM_PUBLIC_MARKET,1,KG,120,2026-10-06,"per kg: not compatible with a recipe in pieces, so the next source is used"
+Eggplant,SM_CITY_SJDM,1,PIECE,18,2026-10-05,per piece
+Kangkong,DA_SJDM_PUBLIC_MARKET,1,KG,70,2026-10-06,mock price
+Carrot,DA_SJDM_PUBLIC_MARKET,1,KG,110,2026-10-06,mock price
+Cabbage,DA_SJDM_PUBLIC_MARKET,1,KG,70,2026-10-06,mock price
+Soy Sauce,SM_CITY_SJDM,200,ML,25,2026-10-05,package size 200 ml
+Soy Sauce,SM_CITY_SJDM,1000,ML,85,2026-10-05,package size 1 L
+Vinegar,SM_CITY_SJDM,200,ML,18,2026-10-05,package size 200 ml
+Vinegar,SM_CITY_SJDM,1000,ML,60,2026-10-05,package size 1 L
+Peanut Butter,SM_CITY_SJDM,170,G,70,2026-10-05,package size 170 g
+Peanut Butter,SM_CITY_SJDM,340,G,120,2026-10-05,package size 340 g
+Bihon Noodles,SM_CITY_SJDM,227,G,32,2026-10-05,package size 227 g
+Bihon Noodles,SM_CITY_SJDM,454,G,58,2026-10-05,package size 454 g; cheaper than two 227 g packs
+Tamarind Mix,SM_CITY_SJDM,1,PIECE,15,2026-10-05,one 40 g sachet
+Calamansi,SM_CITY_SJDM,1,PIECE,2,2026-10-05,per-piece estimate; used only when calamansi replaces vinegar
+Salt,SM_CITY_SJDM,500,G,20,2026-10-05,package size 500 g; used only when salt replaces fish sauce
+Bagoong Alamang,SM_CITY_SJDM,1,PIECE,95,2026-10-05,one jar; the unit is not compatible with the recipe grams (intentional test case: cost unavailable)

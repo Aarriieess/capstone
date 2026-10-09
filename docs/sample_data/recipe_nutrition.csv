@@ -1,0 +1,9 @@
+recipe,calories,protein_g,carbohydrates_g,fat_g,fiber_g,sugar_g,sodium_mg,source,source_note
+Adobong Manok,385,35,8,22,1,2,900,"MOCK DATA for development, not from iFNRI",illustrative per-serving values only
+Adobong Baboy,520,28,8,40,1,2,920,"MOCK DATA for development, not from iFNRI",illustrative per-serving values only
+Adobong Kangkong,120,4,9,8,4,2,520,"MOCK DATA for development, not from iFNRI",illustrative per-serving values only
+Sinigang na Hipon,190,24,12,4,3,5,780,"MOCK DATA for development, not from iFNRI",illustrative per-serving values only
+Daing na Bangus,340,30,2,24,0.3,0.5,450,"MOCK DATA for development, not from iFNRI",illustrative per-serving values only
+Beef Kare-Kare,480,32,14,33,4,4,1100,"MOCK DATA for development, not from iFNRI",illustrative per-serving values only
+Tortang Talong,210,11,9,15,3,4,330,"MOCK DATA for development, not from iFNRI",illustrative per-serving values only
+Pancit Bihon,360,20,48,9,3,3,880,"MOCK DATA for development, not from iFNRI",illustrative per-serving values only
