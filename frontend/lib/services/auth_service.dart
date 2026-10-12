@@ -4,6 +4,17 @@ import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 import 'token_storage.dart';
 
+class AuthException implements Exception {
+  final String message;
+  final int? statusCode;
+  final dynamic detail;
+
+  AuthException(this.message, {this.statusCode, this.detail});
+
+  @override
+  String toString() => message;
+}
+
 class AuthService {
   final TokenStorage _tokenStorage;
   final http.Client _client;
@@ -14,22 +25,69 @@ class AuthService {
   })  : _tokenStorage = tokenStorage ?? TokenStorage(),
         _client = client ?? http.Client();
 
-  Future<void> register(String email, String password) async {
+  Future<void> register(
+    String email,
+    String password, {
+    required String displayName,
+  }) async {
     final response = await _client
         .post(
           Uri.parse('${ApiConfig.baseUrl}/auth/register'),
           headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'email': email, 'password': password}),
+          body: jsonEncode({
+            'email': email,
+            'password': password,
+            'display_name': displayName,
+          }),
         )
         .timeout(
           const Duration(seconds: 10),
-          onTimeout: () => throw Exception('Connection timed out. Please check your network or server connection.'),
+          onTimeout: () => throw AuthException(
+            'Connection timed out. Please check your network or server connection.',
+          ),
         );
 
     if (response.statusCode != 201) {
-      final errorData = jsonDecode(response.body);
-      final message = errorData['detail'] ?? 'Registration failed.';
-      throw Exception(message);
+      dynamic detail;
+      String message = 'Registration failed.';
+      try {
+        final errorData = jsonDecode(response.body);
+        detail = errorData['detail'];
+        if (detail is List) {
+          final errorMessages = <String>[];
+          for (final err in detail) {
+            if (err is Map) {
+              final locList = err['loc'] as List?;
+              final field = locList != null && locList.isNotEmpty ? locList.last.toString() : null;
+              final msg = err['msg']?.toString() ?? 'Invalid value';
+              if (field != null && field != 'body') {
+                final readableField = field == 'display_name'
+                    ? 'Display Name'
+                    : field == 'email'
+                        ? 'Email'
+                        : field == 'password'
+                            ? 'Password'
+                            : field.replaceAll('_', ' ');
+                errorMessages.add('$readableField: $msg');
+              } else {
+                errorMessages.add(msg);
+              }
+            } else {
+              errorMessages.add(err.toString());
+            }
+          }
+          message = errorMessages.isNotEmpty ? errorMessages.join('\n') : 'Validation failed.';
+        } else if (detail is String) {
+          if (detail.toLowerCase().contains('already registered')) {
+            message = 'This email is already registered. Please log in or use a different email.';
+          } else {
+            message = detail;
+          }
+        }
+      } catch (_) {
+        message = 'Registration failed (${response.statusCode}).';
+      }
+      throw AuthException(message, statusCode: response.statusCode, detail: detail);
     }
   }
 

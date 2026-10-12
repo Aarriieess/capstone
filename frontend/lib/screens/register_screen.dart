@@ -12,6 +12,7 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _displayNameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
@@ -19,24 +20,69 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   bool _isLoading = false;
   bool _obscurePassword = true;
+  String? _serverErrorMessage;
 
   @override
   void dispose() {
+    _displayNameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
   }
 
+  String _formatErrorMessage(AuthException e) {
+    if (e.statusCode == 422 && e.detail is List) {
+      final errors = <String>[];
+      for (final err in e.detail as List) {
+        if (err is Map) {
+          final loc = (err['loc'] as List?)?.last?.toString();
+          final msg = err['msg']?.toString() ?? 'Invalid value';
+          if (loc != null && loc != 'body') {
+            final field = loc == 'display_name'
+                ? 'Display Name'
+                : loc == 'email'
+                    ? 'Email'
+                    : loc == 'password'
+                        ? 'Password'
+                        : loc.replaceAll('_', ' ');
+            errors.add('$field: $msg');
+          } else {
+            errors.add(msg);
+          }
+        } else {
+          errors.add(err.toString());
+        }
+      }
+      if (errors.isNotEmpty) {
+        return errors.join('\n');
+      }
+    }
+
+    if (e.detail is String) {
+      final detail = e.detail as String;
+      if (detail.toLowerCase().contains('already registered')) {
+        return 'This email is already registered. Please log in or use a different email.';
+      }
+      return detail;
+    }
+
+    return e.message;
+  }
+
   Future<void> _handleRegister() async {
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _serverErrorMessage = null;
+    });
 
     try {
       await _authService.register(
         _emailController.text.trim(),
         _passwordController.text,
+        displayName: _displayNameController.text.trim(),
       );
 
       if (!mounted) return;
@@ -50,11 +96,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       // Return to login screen
       Navigator.of(context).pop();
-    } catch (e) {
+    } on AuthException catch (e) {
       if (!mounted) return;
+      final message = _formatErrorMessage(e);
+      setState(() => _serverErrorMessage = message);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString().replaceAll('Exception: ', '')),
+          content: Text(message),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      final message = e.toString().replaceAll('Exception: ', '');
+      setState(() => _serverErrorMessage = message);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -84,6 +142,54 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 32),
+                if (_serverErrorMessage != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.errorContainer,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          color: Theme.of(context).colorScheme.onErrorContainer,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _serverErrorMessage!,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onErrorContainer,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                TextFormField(
+                  controller: _displayNameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Display Name',
+                    prefixIcon: Icon(Icons.person_outline),
+                    border: OutlineInputBorder(),
+                  ),
+                  textInputAction: TextInputAction.next,
+                  validator: (val) {
+                    final trimmed = val?.trim() ?? '';
+                    if (trimmed.isEmpty) {
+                      return 'Please enter your display name';
+                    }
+                    if (trimmed.length > 50) {
+                      return 'Display name must be at most 50 characters';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
                 TextFormField(
                   controller: _emailController,
                   decoration: const InputDecoration(
