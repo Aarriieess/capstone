@@ -8,7 +8,7 @@ def get_auth_headers(client) -> dict[str, str]:
     password = "StrongPassword123!"
     
     # Register & login
-    client.post("/auth/register", json={"email": unique_email, "password": password})
+    client.post("/auth/register", json={"email": unique_email, "password": password, "display_name": "Test User"})
     login_res = client.post("/auth/login", json={"email": unique_email, "password": password})
     access_token = login_res.json()["access_token"]
     

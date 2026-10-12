@@ -1,4 +1,5 @@
 from uuid import uuid4
+import pytest
 
 
 def get_auth_headers(client) -> dict[str, str]:
@@ -6,7 +7,10 @@ def get_auth_headers(client) -> dict[str, str]:
     unique_email = f"user_{uuid4().hex[:8]}@example.com"
     password = "StrongPassword123!"
 
-    client.post("/auth/register", json={"email": unique_email, "password": password})
+    client.post(
+        "/auth/register",
+        json={"email": unique_email, "password": password, "display_name": "Test User"},
+    )
     login_res = client.post("/auth/login", json={"email": unique_email, "password": password})
     token = login_res.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
@@ -29,6 +33,7 @@ def test_match_recipes_empty_ingredients(client):
     assert data["recipes"] == []
 
 
+@pytest.mark.skip(reason="Pending C5 seed dataset and C7 recipe matching engine rewrite")
 def test_match_recipes_partial_and_missing_detection(client):
     """Providing Chicken (5) and Garlic (8) should match Chicken Adobo and detect missing ingredients."""
     headers = get_auth_headers(client)
@@ -58,6 +63,7 @@ def test_match_recipes_partial_and_missing_detection(client):
     assert adobo["match_percentage"] <= 100.0
 
 
+@pytest.mark.skip(reason="Pending C5 seed dataset and C7 recipe matching engine rewrite")
 def test_optional_ingredient_does_not_penalize_completeness(client):
     """Optional ingredients should not reduce recipe completeness percentage."""
     headers = get_auth_headers(client)

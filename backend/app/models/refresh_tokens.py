@@ -1,13 +1,15 @@
 from typing import TYPE_CHECKING
-
-from uuid import UUID, uuid4
 from datetime import datetime, timezone
-from sqlalchemy import UUID as SQLUUID, String, Boolean, ForeignKey, DateTime
+from uuid import UUID, uuid4
+
+from sqlalchemy import UUID as SQLUUID, Boolean, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.db.base import Base
 
 if TYPE_CHECKING:
-    from app.models.users import User   
+    from app.models.users import User
+
 
 class RefreshToken(Base):
     __tablename__ = "refresh_tokens"
@@ -15,35 +17,37 @@ class RefreshToken(Base):
     token_id: Mapped[UUID] = mapped_column(
         SQLUUID(as_uuid=True),
         primary_key=True,
-        default=uuid4
+        default=uuid4,
     )
 
     user_id: Mapped[UUID] = mapped_column(
         SQLUUID(as_uuid=True),
         ForeignKey("users.user_id", ondelete="CASCADE"),
-        nullable=False
+        nullable=False,
+        index=True,
     )
 
     token_hash: Mapped[str] = mapped_column(
         String,
         nullable=False,
-        unique=True
+        unique=True,
     )
 
     token_family: Mapped[UUID] = mapped_column(
         SQLUUID(as_uuid=True),
-        nullable=False
+        nullable=False,
+        index=True,
     )
 
     is_revoked: Mapped[bool] = mapped_column(
         Boolean,
         default=False,
-        nullable=False
-    )   
+        nullable=False,
+    )
 
     expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        nullable=False
+        nullable=False,
     )
 
     created_at: Mapped[datetime] = mapped_column(
@@ -53,4 +57,3 @@ class RefreshToken(Base):
     )
 
     user: Mapped["User"] = relationship(back_populates="refresh_tokens")
-

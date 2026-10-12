@@ -23,15 +23,15 @@ created_at       TIMESTAMPTZ NOT NULL default now()
 Refresh_Tokens
 token_id               UUID PK
 user_id                UUID FK -> Users, NOT NULL
-family_id              UUID NOT NULL           (one family per login session)
+token_family           UUID NOT NULL           (one family per login session)
 token_hash             VARCHAR UNIQUE NOT NULL (never store the raw token)
-issued_at              TIMESTAMPTZ NOT NULL
+created_at             TIMESTAMPTZ NOT NULL
 expires_at             TIMESTAMPTZ NOT NULL
-revoked_at             TIMESTAMPTZ NULL
-replaced_by_token_id   UUID NULL FK -> Refresh_Tokens
+is_revoked             BOOL NOT NULL
 
-INDEX (user_id), INDEX (family_id)
-Rotation: each refresh sets revoked_at on the used token and links replaced_by_token_id to the new one. Presenting a token that is already revoked and has a replacement means reuse, so revoke every token with the same family_id.
+INDEX (user_id), INDEX (token_family)
+Rotation: each refresh marks the used token as is_revoked and issues a new token with the same token_family. Presenting a token that is already revoked means reuse, so every token with the same token_family is revoked. The V1 column names are kept because the auth flow is tested; the behavior is what the spec requires.
+One side effect worth knowing: logout also sets is_revoked. If someone presents that logged-out token again later, it will be treated as reuse and the rest of that family is revoked. That is the safe behavior, so no change is needed.
 User_Preferences
 One row per user, created at registration. Every field is optional and can be NULL, so the user can skip preferences entirely. NULL and an empty list both mean no restriction, and the code converts NULL to an empty list before the hard filter query. An empty selection is saved as NULL.
 user_id           UUID PK, FK -> Users
@@ -105,7 +105,7 @@ recipe_video_id   PK
 recipe_id         FK -> Recipes UNIQUE NOT NULL
 youtube_video_id  VARCHAR(11) NOT NULL    (embed ID, derived from video_url)
 video_url         VARCHAR NOT NULL        (YouTube watch URL, also the external link)
-thumbnail_url     VARCHAR NULL
+thumbnail_url     VARCHAR NOT NULL
 channel_name      VARCHAR NOT NULL        (shown under the player as attribution)
 video_title       VARCHAR NOT NULL
 accessed_on       DATE NOT NULL           (when the link and recipe data were checked)

@@ -1,16 +1,19 @@
 from uuid import uuid4
 
+
 def test_register_success(client):
     unique_email = f"test_{uuid4().hex[:8]}@example.com"
     payload = {
         "email": unique_email,
-        "password": "StrongPassword123!"
+        "password": "StrongPassword123!",
+        "display_name": "Test User",
     }
     response = client.post("/auth/register", json=payload)
-    
+
     assert response.status_code == 201
     data = response.json()
     assert data["email"] == unique_email
+    assert data["display_name"] == "Test User"
     assert "user_id" in data
     assert data["is_active"] is True
     # Crucial security check: password must NEVER be in the response
@@ -22,7 +25,8 @@ def test_register_duplicate_email_fails(client):
     unique_email = f"dup_{uuid4().hex[:8]}@example.com"
     payload = {
         "email": unique_email,
-        "password": "StrongPassword123!"
+        "password": "StrongPassword123!",
+        "display_name": "Dup User",
     }
     # First registration succeeds
     first_response = client.post("/auth/register", json=payload)
@@ -36,17 +40,32 @@ def test_register_duplicate_email_fails(client):
 def test_register_short_password_fails(client):
     payload = {
         "email": f"short_{uuid4().hex[:8]}@example.com",
-        "password": "123"  # Less than 8 chars
+        "password": "123",  # Less than 8 chars
+        "display_name": "Short Pass User",
     }
     response = client.post("/auth/register", json=payload)
     assert response.status_code == 422
+
+
+def test_register_missing_display_name_fails(client):
+    """Schema v3 requires display_name NOT NULL on registration."""
+    payload = {
+        "email": f"noname_{uuid4().hex[:8]}@example.com",
+        "password": "StrongPassword123!",
+    }
+    response = client.post("/auth/register", json=payload)
+    assert response.status_code == 422
+
 
 def test_login_success_and_access_me(client):
     email = f"login_{uuid4().hex[:8]}@example.com"
     password = "StrongPassword123!"
 
     # 1. Register
-    client.post("/auth/register", json={"email": email, "password": password})
+    client.post(
+        "/auth/register",
+        json={"email": email, "password": password, "display_name": "Login User"},
+    )
 
     # 2. Login
     login_res = client.post("/auth/login", json={"email": email, "password": password})
@@ -61,11 +80,15 @@ def test_login_success_and_access_me(client):
     me_res = client.get("/auth/me", headers=headers)
     assert me_res.status_code == 200
     assert me_res.json()["email"] == email
+    assert me_res.json()["display_name"] == "Login User"
 
 
 def test_login_invalid_password_fails(client):
     email = f"fail_{uuid4().hex[:8]}@example.com"
-    client.post("/auth/register", json={"email": email, "password": "CorrectPassword123!"})
+    client.post(
+        "/auth/register",
+        json={"email": email, "password": "CorrectPassword123!", "display_name": "Fail User"},
+    )
 
     # Attempt login with wrong password
     res = client.post("/auth/login", json={"email": email, "password": "WrongPassword123!"})
@@ -81,12 +104,16 @@ def test_protected_endpoint_without_token_fails(client):
     res_bad = client.get("/auth/me", headers={"Authorization": "Bearer invalid.token.payload"})
     assert res_bad.status_code == 401
 
+
 def test_refresh_token_rotation_and_reuse_detection(client):
     email = f"refresh_{uuid4().hex[:8]}@example.com"
     password = "StrongPassword123!"
 
     # 1. Register & Login
-    client.post("/auth/register", json={"email": email, "password": password})
+    client.post(
+        "/auth/register",
+        json={"email": email, "password": password, "display_name": "Refresh User"},
+    )
     login_res = client.post("/auth/login", json={"email": email, "password": password})
     tokens_v1 = login_res.json()
     r_token_1 = tokens_v1["refresh_token"]
@@ -112,7 +139,10 @@ def test_logout_revokes_token(client):
     password = "StrongPassword123!"
 
     # 1. Register & Login
-    client.post("/auth/register", json={"email": email, "password": password})
+    client.post(
+        "/auth/register",
+        json={"email": email, "password": password, "display_name": "Logout User"},
+    )
     login_res = client.post("/auth/login", json={"email": email, "password": password})
     refresh_token = login_res.json()["refresh_token"]
 

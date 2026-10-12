@@ -1,4 +1,23 @@
 from uuid import uuid4
+import pytest
+
+from app.db.session import SessionLocal
+from app.models.ingredients import Ingredient
+
+
+@pytest.fixture(autouse=True)
+def ensure_sample_ingredients():
+    """Ensure at least sample ingredients exist for API testing on fresh database."""
+    db = SessionLocal()
+    try:
+        if db.query(Ingredient).count() == 0:
+            db.add_all([
+                Ingredient(name="Garlic", is_active=True),
+                Ingredient(name="Chicken", is_active=True),
+            ])
+            db.commit()
+    finally:
+        db.close()
 
 
 def get_auth_headers(client) -> dict[str, str]:
@@ -7,7 +26,10 @@ def get_auth_headers(client) -> dict[str, str]:
     password = "StrongPassword123!"
 
     # Register & login
-    client.post("/auth/register", json={"email": unique_email, "password": password})
+    client.post(
+        "/auth/register",
+        json={"email": unique_email, "password": password, "display_name": "Test User"},
+    )
     login_res = client.post("/auth/login", json={"email": unique_email, "password": password})
     access_token = login_res.json()["access_token"]
 

@@ -3,53 +3,53 @@ from app.models.recipes import Recipe
 from app.models.recipe_ingredients import RecipeIngredient
 from app.schemas.recipe_match import MatchedIngredientItem, RecipeMatchedItemResponse, RecipeMatchResponse
 
+# TODO: Recipe matching logic is temporary legacy V1 code for app/test boot.
+# It will be completely rewritten in C6-C8 to use foods-to-avoid hard filters,
+# core completeness = (available + substituted core) / total core,
+# dynamic ranking weights, and deterministic tie-breaking without match_percentage.
 def calculate_recipe_match(recipe: Recipe, user_available_ingredient_ids: set[int]) -> RecipeMatchedItemResponse  | None:
     matched_ingredients: list[MatchedIngredientItem] = []
     missing_ingredients: list[MatchedIngredientItem] = []
-    
-    
+
     for recipe_ingredient in recipe.recipe_ingredients:
         ingredient_id = recipe_ingredient.ingredient_id
+        unit_str = str(recipe_ingredient.unit.value) if recipe_ingredient.unit else None
+
+        item = MatchedIngredientItem(
+            ingredient_id=ingredient_id,
+            name=recipe_ingredient.ingredient.name,
+            quantity=float(recipe_ingredient.quantity) if recipe_ingredient.quantity is not None else None,
+            unit=unit_str,
+            is_core_ingredient=recipe_ingredient.is_core_ingredient,
+        )
 
         if ingredient_id in user_available_ingredient_ids:
-            matched_ingredients.append(
-                MatchedIngredientItem(
-                    ingredient_id=ingredient_id,
-                    name=recipe_ingredient.ingredient.name,
-                    quantity=recipe_ingredient.quantity,
-                    unit=recipe_ingredient.unit,
-                    is_required=recipe_ingredient.is_required,
-                )
-            )
+            matched_ingredients.append(item)
         else:
-            missing_ingredients.append(
-                MatchedIngredientItem(
-                    ingredient_id=ingredient_id,
-                    name=recipe_ingredient.ingredient.name,
-                    quantity=recipe_ingredient.quantity,
-                    unit=recipe_ingredient.unit,
-                    is_required=recipe_ingredient.is_required,
-                )
-            )
+            missing_ingredients.append(item)
 
-    total_required = sum(1 for ingredient in recipe.recipe_ingredients if ingredient.is_required)
-    matched_required = sum(1 for item in matched_ingredients if item.is_required)
+    # In v3, is_core_ingredient replaces is_required for counting completeness.
+    total_core = sum(1 for ingredient in recipe.recipe_ingredients if ingredient.is_core_ingredient)
+    matched_core = sum(1 for item in matched_ingredients if item.is_core_ingredient)
 
-    if total_required == 0:
+    if total_core == 0:
         match_percentage = 100.0
     else:
-        match_percentage = round((matched_required / total_required) * 100, 1)
+        match_percentage = round((matched_core / total_core) * 100, 1)
 
     if len(matched_ingredients) == 0:
         return None
-    
+
+    meal_type_val = [m.value for m in recipe.meal_type] if isinstance(recipe.meal_type, list) else str(recipe.meal_type)
+    difficulty_val = recipe.difficulty.value if hasattr(recipe.difficulty, "value") else str(recipe.difficulty)
+
     return RecipeMatchedItemResponse(
         recipe_id=recipe.recipe_id,
         name=recipe.name,
         servings=recipe.servings,
         cook_time_minutes=recipe.cook_time_minutes,
-        meal_type=recipe.meal_type,
-        difficulty=recipe.difficulty,
+        meal_type=meal_type_val,
+        difficulty=difficulty_val,
         matched_ingredients=matched_ingredients,
         missing_ingredients=missing_ingredients,
         matched_ingredients_count=len(matched_ingredients),

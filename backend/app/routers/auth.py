@@ -17,7 +17,7 @@ router = APIRouter()
 
 @router.post("/register", response_model=UserResponse, status_code=201)
 def register(body: UserRegisterRequest, db: Session = Depends(get_db)):
-    return register_user(db, body.email, body.password)
+    return register_user(db, body.email, body.password, body.display_name)
 
 
 @router.post("/login", response_model=TokenResponse, status_code=200)

@@ -2,20 +2,30 @@ from datetime import datetime, timezone
 from uuid import UUID, uuid4
 from fastapi import HTTPException
 
-from app.models import User, RefreshToken
+from app.models import User, RefreshToken, UserPreferences
 from app.core.security import decode_token, hash_token, create_refresh_token, hash_password, verify_password, create_access_token
 from sqlalchemy.orm import Session
 
-def register_user(db: Session, email: str, password: str) -> User:
+def register_user(db: Session, email: str, password: str, display_name: str) -> User:
     existing_user = db.query(User).filter(User.email == email).first()
 
     if existing_user:
         raise HTTPException(status_code=409, detail="Email is already registered.")
     
     hashed_password = hash_password(password)
-    new_user = User(email=email, password_hash=hashed_password)
+    new_user = User(
+        email=email,
+        password_hash=hashed_password,
+        display_name=display_name,
+    )
 
     db.add(new_user)
+    db.flush()
+
+    # Create User_Preferences row (all columns NULL) in the same transaction
+    user_prefs = UserPreferences(user_id=new_user.user_id)
+    db.add(user_prefs)
+
     db.commit()
     db.refresh(new_user)
 
@@ -80,12 +90,3 @@ def revoke_refresh_token(db: Session, raw_refresh_token: str) -> None:
     if db_token:
         db_token.is_revoked = True
         db.commit()
-    
-
-
-
-    
-
-    
-
-
