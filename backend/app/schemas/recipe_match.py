@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class RecipeMatchRequest(BaseModel):
@@ -14,6 +14,8 @@ class MatchedIngredientItem(BaseModel):
 
 
 class RecipeMatchedItemResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    
     recipe_id: int
     name: str
     servings: int
@@ -27,5 +29,7 @@ class RecipeMatchedItemResponse(BaseModel):
 
 
 class RecipeMatchResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    
     recipes: list[RecipeMatchedItemResponse]
     total_matches: int

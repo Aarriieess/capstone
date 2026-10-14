@@ -1,5 +1,4 @@
 from app.models.users import User
-from app.core.security import decode_token
 from app.services.auth_service import revoke_refresh_token
 from app.services.auth_service import create_session_tokens
 from app.services.auth_service import rotate_refresh_token

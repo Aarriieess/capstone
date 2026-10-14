@@ -1,12 +1,11 @@
+from sqlalchemy import not_
+from app.models import User
 from sqlalchemy.orm import Session, joinedload
 from app.models.recipes import Recipe
 from app.models.recipe_ingredients import RecipeIngredient
 from app.schemas.recipe_match import MatchedIngredientItem, RecipeMatchedItemResponse, RecipeMatchResponse
 
-# TODO: Recipe matching logic is temporary legacy V1 code for app/test boot.
-# It will be completely rewritten in C6-C8 to use foods-to-avoid hard filters,
-# core completeness = (available + substituted core) / total core,
-# dynamic ranking weights, and deterministic tie-breaking without match_percentage.
+
 def calculate_recipe_match(recipe: Recipe, user_available_ingredient_ids: set[int]) -> RecipeMatchedItemResponse  | None:
     matched_ingredients: list[MatchedIngredientItem] = []
     missing_ingredients: list[MatchedIngredientItem] = []
@@ -28,7 +27,6 @@ def calculate_recipe_match(recipe: Recipe, user_available_ingredient_ids: set[in
         else:
             missing_ingredients.append(item)
 
-    # In v3, is_core_ingredient replaces is_required for counting completeness.
     total_core = sum(1 for ingredient in recipe.recipe_ingredients if ingredient.is_core_ingredient)
     matched_core = sum(1 for item in matched_ingredients if item.is_core_ingredient)
 
@@ -56,19 +54,30 @@ def calculate_recipe_match(recipe: Recipe, user_available_ingredient_ids: set[in
         match_percentage=match_percentage,
     )
 
-def find_recipe_matches(db: Session, ingredient_ids: list[int]) -> RecipeMatchResponse:
+def find_recipe_matches(db: Session, ingredient_ids: list[int], current_user: User) -> RecipeMatchResponse:
     available_ids = set(ingredient_ids)
+    prefs = current_user.preferences
 
-    recipes = (
+    query = (
         db.query(Recipe)
         .filter(Recipe.is_active == True)
         .options(
-            joinedload(Recipe.recipe_ingredients).joinedload(RecipeIngredient.ingredient)
+            joinedload(Recipe.recipe_ingredients)
+            .joinedload(RecipeIngredient.ingredient)
         )
-        .all()
     )
 
+    if prefs is not None:
+        if prefs.allergy:
+            query = query.filter(not_(Recipe.allergy.overlap(prefs.allergy)))
+
+        if prefs.dietary_pattern:
+            query = query.filter(Recipe.dietary_pattern.contains(prefs.dietary_pattern))
+    
+    recipes = query.all()
+        
     matched_recipes: list[RecipeMatchedItemResponse] = []
+
     for recipe in recipes:
         match_result = calculate_recipe_match(recipe, available_ids)
         if match_result:

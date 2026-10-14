@@ -15,4 +15,4 @@ def match_recipes(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ) -> RecipeMatchResponse:
-    return find_recipe_matches(db, body.ingredient_ids)
+    return find_recipe_matches(db, body.ingredient_ids, current_user)
