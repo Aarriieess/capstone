@@ -8,6 +8,7 @@ class TokenStorage {
 
   static const _accessTokenKey = 'access_token';
   static const _refreshTokenKey = 'refresh_token';
+  static const _onboardingCompletedKey = 'onboarding_completed';
 
   Future<void> saveTokens({
     required String accessToken,
@@ -23,6 +24,18 @@ class TokenStorage {
 
   Future<String?> getRefreshToken() async {
     return await _storage.read(key: _refreshTokenKey);
+  }
+
+  Future<bool> isOnboardingCompleted() async {
+    final value = await _storage.read(key: _onboardingCompletedKey);
+    return value == 'true';
+  }
+
+  Future<void> setOnboardingCompleted(bool completed) async {
+    await _storage.write(
+      key: _onboardingCompletedKey,
+      value: completed ? 'true' : 'false',
+    );
   }
 
   Future<void> clearTokens() async {

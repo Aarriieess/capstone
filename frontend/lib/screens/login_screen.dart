@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
+import '../services/preferences_service.dart';
+import '../services/token_storage.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -38,8 +40,34 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       if (!mounted) return;
-      // Navigate to Home and remove the login route from backstack
-      Navigator.of(context).pushReplacementNamed('/');
+
+      final tokenStorage = TokenStorage();
+      final hasCompletedOnboarding = await tokenStorage.isOnboardingCompleted();
+      if (!mounted) return;
+
+      if (hasCompletedOnboarding) {
+        Navigator.of(context).pushReplacementNamed('/');
+        return;
+      }
+
+      try {
+        final prefs = await PreferencesService().getPreferences();
+        if (!mounted) return;
+        if (prefs.hasPreferencesSet) {
+          await tokenStorage.setOnboardingCompleted(true);
+          if (!mounted) return;
+          Navigator.of(context).pushReplacementNamed('/');
+          return;
+        }
+      } catch (_) {
+        if (!mounted) return;
+        Navigator.of(context).pushReplacementNamed('/');
+        return;
+      }
+
+      if (!mounted) return;
+      // Fresh user with no preferences who hasn't completed onboarding
+      Navigator.of(context).pushReplacementNamed('/preferences', arguments: true);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

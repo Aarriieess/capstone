@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'config/api_config.dart';
 import 'screens/detection_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/preferences_screen.dart';
 import 'screens/register_screen.dart';
 import 'services/auth_service.dart';
 import 'services/token_storage.dart';
@@ -24,6 +25,7 @@ class SakaLutoApp extends StatelessWidget {
   static const registerRoute = '/register';
   static const appInfoRoute = '/app-info';
   static const detectionRoute = '/detection';
+  static const preferencesRoute = '/preferences';
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +42,7 @@ class SakaLutoApp extends StatelessWidget {
         registerRoute: (_) => const RegisterScreen(),
         appInfoRoute: (_) => const AppInfoPage(),
         detectionRoute: (_) => const DetectionScreen(),
+        preferencesRoute: (_) => const PreferencesScreen(),
       },
     );
   }
@@ -54,6 +57,11 @@ class HomePage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('SakaLuto'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.tune),
+            tooltip: 'Preferences',
+            onPressed: () => Navigator.of(context).pushNamed(SakaLutoApp.preferencesRoute),
+          ),
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Log Out',
@@ -90,6 +98,15 @@ class HomePage extends StatelessWidget {
                   icon: const Icon(Icons.camera_alt),
                   label: const Text('Scan Ingredients'),
                   onPressed: () => Navigator.of(context).pushNamed(SakaLutoApp.detectionRoute),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.tune),
+                  label: const Text('Dietary & Nutrition Preferences'),
+                  onPressed: () => Navigator.of(context).pushNamed(SakaLutoApp.preferencesRoute),
                 ),
               ),
               const SizedBox(height: 12),
