@@ -1,6 +1,4 @@
 from uuid import uuid4
-import pytest
-
 
 def get_auth_headers(client) -> dict[str, str]:
     """Helper to register and login a test user, returning the Bearer token header."""
@@ -33,12 +31,12 @@ def test_match_recipes_empty_ingredients(client):
     assert data["recipes"] == []
 
 
-@pytest.mark.skip(reason="Pending C5 seed dataset and C7 recipe matching engine rewrite")
 def test_match_recipes_partial_and_missing_detection(client):
     """Providing Chicken (5) and Garlic (8) should match Chicken Adobo and detect missing ingredients."""
     headers = get_auth_headers(client)
-    # 5 = Chicken, 8 = Garlic
-    response = client.post("/recipes/match", json={"ingredient_ids": [5, 8]}, headers=headers)
+    # 3 = Chicken Breast (from User Profile)
+    # 9 = Garlic (from User Profile)
+    response = client.post("/recipes/match", json={"ingredient_ids": [3, 9]}, headers=headers)
 
     assert response.status_code == 200
     data = response.json()
@@ -59,44 +57,73 @@ def test_match_recipes_partial_and_missing_detection(client):
     assert any("vinegar" in name for name in missing_names)
 
     # Verify match_percentage is calculated as (matched_required / total_required * 100)
-    assert adobo["match_percentage"] > 0
-    assert adobo["match_percentage"] <= 100.0
+    assert adobo["completeness"] == 0.50
+    assert adobo["total_core_count"] == 4
+    assert adobo["matched_core_count"] == 2
+
+    assert all(item["status"] == "AVAILABLE" for item in adobo["matched_ingredients"])
+    assert all(item["status"] == "MISSING" for item in adobo["missing_ingredients"])
 
 
-@pytest.mark.skip(reason="Pending C5 seed dataset and C7 recipe matching engine rewrite")
 def test_optional_ingredient_does_not_penalize_completeness(client):
     """Optional ingredients should not reduce recipe completeness percentage."""
     headers = get_auth_headers(client)
-    # 18 = Pig Leg, 41 = Dried Bay Leaves (both required for Crispy Pata)
-    # 48 = Star Anise (optional for Crispy Pata)
+    # 3 = Chicken, 9 = Garlic, 20 = Soy Sauce, 21 = Vinegar (all 4 are core for Adobong Manok)
+    # 10 = Onion (optional / non-core for Adobong Manok)
 
     res_without_optional = client.post(
         "/recipes/match",
-        json={"ingredient_ids": [18, 41]},
+        json={"ingredient_ids": [3, 9, 20, 21]},
         headers=headers,
     )
     assert res_without_optional.status_code == 200
-    pata_without = next(
-        (r for r in res_without_optional.json()["recipes"] if "Crispy Pata" in r["name"]),
+    adobo_without = next(
+        (r for r in res_without_optional.json()["recipes"] if "Adobo" in r["name"]),
         None,
     )
-    assert pata_without is not None
+    assert adobo_without is not None
 
     res_with_optional = client.post(
         "/recipes/match",
-        json={"ingredient_ids": [18, 41, 48]},
+        json={"ingredient_ids": [3, 9, 20, 21, 10]},
         headers=headers,
     )
     assert res_with_optional.status_code == 200
-    pata_with = next(
-        (r for r in res_with_optional.json()["recipes"] if "Crispy Pata" in r["name"]),
+    adobo_with = next(
+        (r for r in res_with_optional.json()["recipes"] if "Adobo" in r["name"]),
         None,
     )
-    assert pata_with is not None
+    assert adobo_with is not None
 
     # Completeness must not decrease when optional ingredients are not supplied
-    assert pata_without["match_percentage"] == pata_with["match_percentage"]
+    assert adobo_without["completeness"] == adobo_with["completeness"] == 1.0
 
     # But optional ingredient should be listed in matched_ingredients when provided
-    matched_names_with = [i["name"] for i in pata_with["matched_ingredients"]]
-    assert "Star Anise" in matched_names_with
+    matched_names_with = [i["name"] for i in adobo_with["matched_ingredients"]]
+    assert "Onion" in matched_names_with
+
+    onion_item = next(i for i in adobo_with["matched_ingredients"] if i["name"] == "Onion")
+    assert onion_item["is_core_ingredient"] is False
+    assert onion_item["status"] == "AVAILABLE"
+
+def test_substitute_ingredient_counts_towards_completeness(client):
+    headers = get_auth_headers(client)
+
+    response = client.post("/recipes/match", json={"ingredient_ids": [3, 9, 20, 22]}, headers=headers)
+    assert response.status_code == 200
+
+    data = response.json()
+    adobo = next((r for r in data["recipes"] if "Adobo" in r["name"]), None)
+    assert adobo is not None
+
+    assert adobo["completeness"] == 1.0
+    assert adobo["matched_core_count"] == 4
+
+    vinegar = next(i for i in adobo["matched_ingredients"] if i["name"] == "Vinegar")
+    assert vinegar["status"] == "SUBSTITUTED"
+    assert vinegar["substitute_ingredient"] is not None
+    assert vinegar["substitute_ingredient"]["substitute_ingredient_id"] == 22
+    assert vinegar["substitute_ingredient"]["substitute_name"] == "Calamansi"
+
+
+

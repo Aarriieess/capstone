@@ -1,8 +1,13 @@
 from pydantic import BaseModel, ConfigDict
 
-
 class RecipeMatchRequest(BaseModel):
     ingredient_ids: list[int]
+
+class MatchedSubstituteIngredientItem(BaseModel):
+    substitute_ingredient_id: int | None = None
+    substitute_name: str | None = None
+    substitute_quantity: float | None = None
+    substitute_unit: str | None = None
 
 
 class MatchedIngredientItem(BaseModel):
@@ -11,7 +16,8 @@ class MatchedIngredientItem(BaseModel):
     quantity: float | None = None
     unit: str | None = None
     is_core_ingredient: bool = True
-
+    substitute_ingredient: MatchedSubstituteIngredientItem | None = None
+    status: str
 
 class RecipeMatchedItemResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -22,10 +28,13 @@ class RecipeMatchedItemResponse(BaseModel):
     cook_time_minutes: int
     meal_type: list[str] | str
     difficulty: str
+
+    completeness: float
+    total_core_count: int
+    matched_core_count: int
+
     matched_ingredients: list[MatchedIngredientItem]
     missing_ingredients: list[MatchedIngredientItem]
-    matched_ingredients_count: int
-    match_percentage: float
 
 
 class RecipeMatchResponse(BaseModel):
