@@ -126,4 +126,179 @@ def test_substitute_ingredient_counts_towards_completeness(client):
     assert vinegar["substitute_ingredient"]["substitute_name"] == "Calamansi"
 
 
+def test_match_recipes_with_budget(client):
+    """Providing a budget calculates budget_score, missing_core_cost, and uses 75/25 weighting."""
+    headers = get_auth_headers(client)
+    # 3 = Chicken, 9 = Garlic (missing Soy Sauce 20, Vinegar 21)
+    response = client.post(
+        "/recipes/match",
+        json={"ingredient_ids": [3, 9], "budget": 200.0},
+        headers=headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    adobo = next((r for r in data["recipes"] if "Adobo" in r["name"]), None)
+    assert adobo is not None
+
+    assert adobo["missing_core_cost"] is not None
+    assert adobo["budget_score"] is not None
+    assert adobo["budget_score"] > 0.0
+
+    # Budget-only formula: 0.75 * completeness + 0.25 * budget_score
+    expected_score = round(0.75 * adobo["completeness"] + 0.25 * adobo["budget_score"], 4)
+    assert adobo["score"] == expected_score
+    assert "budget" in adobo["explanation"].lower() or "₱" in adobo["explanation"]
+
+
+def test_match_recipes_with_nutrition_goal(client):
+    """User with a nutrition goal receives nutrition_score, tags, and 70/30 weighting."""
+    headers = get_auth_headers(client)
+
+    # Set user preference to HIGH_PROTEIN
+    client.put("/me/preferences", json={"nutrition_goal": "HIGH_PROTEIN"}, headers=headers)
+
+    response = client.post(
+        "/recipes/match",
+        json={"ingredient_ids": [3, 9, 20, 21]},
+        headers=headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    adobo = next((r for r in data["recipes"] if "Adobo" in r["name"]), None)
+    assert adobo is not None
+
+    assert adobo["nutrition_score"] is not None
+    assert isinstance(adobo["nutrition_tags"], list)
+    assert "High Protein" in adobo["nutrition_tags"]
+
+    # Goal-only formula: 0.70 * completeness + 0.30 * nutrition_score
+    expected_score = round(0.70 * adobo["completeness"] + 0.30 * adobo["nutrition_score"], 4)
+    assert adobo["score"] == expected_score
+    assert "High Protein" in adobo["explanation"]
+
+
+def test_match_recipes_with_goal_and_budget(client):
+    """When both goal and budget are provided, composite score uses 60/25/15 weighting."""
+    headers = get_auth_headers(client)
+
+    client.put("/me/preferences", json={"nutrition_goal": "HIGH_PROTEIN"}, headers=headers)
+
+    response = client.post(
+        "/recipes/match",
+        json={"ingredient_ids": [3, 9], "budget": 150.0},
+        headers=headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    adobo = next((r for r in data["recipes"] if "Adobo" in r["name"]), None)
+    assert adobo is not None
+
+    assert adobo["nutrition_score"] is not None
+    assert adobo["budget_score"] is not None
+
+    # Both formula: 0.60 * completeness + 0.25 * nutrition + 0.15 * budget
+    expected_score = round(
+        0.60 * adobo["completeness"]
+        + 0.25 * adobo["nutrition_score"]
+        + 0.15 * adobo["budget_score"],
+        4,
+    )
+    assert adobo["score"] == expected_score
+
+
+def test_deterministic_tie_breaking():
+    """Verify all 6 tie-breaking rules when composite scores are equal."""
+    from app.schemas.recipe_match import MatchedIngredientItem, RecipeMatchedItemResponse
+    from app.services.recipe_matching_service import sort_key
+
+    def make_recipe(
+        recipe_id: int,
+        score: float = 1.0,
+        substitutions: int = 0,
+        cost: float | None = 100.0,
+        missing_count: int = 0,
+        difficulty: str = "EASY",
+        cook_time: int = 30,
+    ) -> RecipeMatchedItemResponse:
+        matched = []
+        for _ in range(substitutions):
+            matched.append(
+                MatchedIngredientItem(
+                    ingredient_id=1,
+                    name="Sub",
+                    status="SUBSTITUTED",
+                    is_core_ingredient=True,
+                )
+            )
+        missing = [
+            MatchedIngredientItem(
+                ingredient_id=i + 10,
+                name="Missing",
+                status="MISSING",
+                is_core_ingredient=True,
+            )
+            for i in range(missing_count)
+        ]
+        return RecipeMatchedItemResponse(
+            recipe_id=recipe_id,
+            name=f"Recipe {recipe_id}",
+            servings=4,
+            cook_time_minutes=cook_time,
+            meal_type="LUNCH",
+            difficulty=difficulty,
+            matched_ingredients=matched,
+            missing_ingredients=missing,
+            total_core_count=4,
+            matched_core_count=4,
+            completeness=1.0,
+            score=score,
+            missing_core_cost=cost,
+        )
+
+    # 1. Higher score wins
+    r_high_score = make_recipe(1, score=0.9)
+    r_low_score = make_recipe(2, score=0.7)
+    assert sorted([r_low_score, r_high_score], key=sort_key) == [r_high_score, r_low_score]
+
+    # 2. Tie in score -> fewer substitutions wins
+    r_fewer_subs = make_recipe(1, substitutions=0)
+    r_more_subs = make_recipe(2, substitutions=1)
+    assert sorted([r_more_subs, r_fewer_subs], key=sort_key) == [r_fewer_subs, r_more_subs]
+
+    # 3. Tie in subs -> lower known missing core cost wins (known cost comes before None)
+    r_cheaper = make_recipe(1, cost=50.0)
+    r_pricier = make_recipe(2, cost=100.0)
+    r_unknown_cost = make_recipe(3, cost=None)
+    assert sorted([r_unknown_cost, r_pricier, r_cheaper], key=sort_key) == [
+        r_cheaper,
+        r_pricier,
+        r_unknown_cost,
+    ]
+
+    # 4. Tie in cost -> fewer missing ingredients wins
+    r_fewer_missing = make_recipe(1, missing_count=1)
+    r_more_missing = make_recipe(2, missing_count=3)
+    assert sorted([r_more_missing, r_fewer_missing], key=sort_key) == [
+        r_fewer_missing,
+        r_more_missing,
+    ]
+
+    # 5. Tie in missing -> easier difficulty wins (EASY < MEDIUM < HARD)
+    r_easy = make_recipe(1, difficulty="EASY")
+    r_med = make_recipe(2, difficulty="MEDIUM")
+    r_hard = make_recipe(3, difficulty="HARD")
+    assert sorted([r_hard, r_easy, r_med], key=sort_key) == [r_easy, r_med, r_hard]
+
+    # 6. Tie in difficulty -> shorter cook time wins
+    r_fast = make_recipe(1, cook_time=15)
+    r_slow = make_recipe(2, cook_time=45)
+    assert sorted([r_slow, r_fast], key=sort_key) == [r_fast, r_slow]
+
+    # 7. Tie in cook time -> lower recipe_id wins (deterministic tie-breaker)
+    r_id_1 = make_recipe(1)
+    r_id_5 = make_recipe(5)
+    assert sorted([r_id_5, r_id_1], key=sort_key) == [r_id_1, r_id_5]
+
+
+
 

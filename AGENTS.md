@@ -139,6 +139,26 @@ When I am working through an implementation, do not dump large amounts of inform
 
 Prefer short explanations followed by a clear task for me to perform.
 
+
+---
+
+# Output Formatting Rules
+
+Prefer plain-text mathematical expressions, Markdown tables, and inline code over LaTeX for formulas in explanations.
+
+Do not use $$...$$, \begin{cases}, or other complex LaTeX environments in ordinary responses.
+
+When presenting conditional formulas, use a Markdown table with columns for the condition and the corresponding expression.
+
+If LaTeX is necessary, ensure all syntax is valid, including \\ for row breaks inside environments such as cases.
+
+Never emit malformed or partially escaped LaTeX.
+
+Keep technical explanations, implementation plans, and code review comments readable in standard Markdown.
+
+Before finalizing a response, verify that code, formulas, and Markdown formatting are syntactically correct.
+
+
 ---
 
 # Learning and Explanations
