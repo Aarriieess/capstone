@@ -6,7 +6,12 @@ from app.models import User, RefreshToken, UserPreferences
 from app.core.security import decode_token, hash_token, create_refresh_token, hash_password, verify_password, create_access_token
 from sqlalchemy.orm import Session
 
-def register_user(db: Session, email: str, password: str, display_name: str) -> User:
+def register_user(
+    db: Session, 
+    email: str, 
+    password: str, 
+    display_name: str
+) -> User:
     existing_user = db.query(User).filter(User.email == email).first()
 
     if existing_user:
@@ -22,7 +27,6 @@ def register_user(db: Session, email: str, password: str, display_name: str) -> 
     db.add(new_user)
     db.flush()
 
-    # Create User_Preferences row (all columns NULL) in the same transaction
     user_prefs = UserPreferences(user_id=new_user.user_id)
     db.add(user_prefs)
 
@@ -31,7 +35,11 @@ def register_user(db: Session, email: str, password: str, display_name: str) -> 
 
     return new_user   
 
-def authenticate_user(db: Session, email: str, password: str) -> User:
+def authenticate_user(
+    db: Session, 
+    email: str, 
+    password: str
+) -> User:
     user = db.query(User).filter(User.email == email).first()
 
     if not user or not verify_password(password, user.password_hash):
@@ -42,7 +50,11 @@ def authenticate_user(db: Session, email: str, password: str) -> User:
     
     return user 
 
-def create_session_tokens(db: Session, user: UUID, token_family: UUID | None = None ) -> tuple[str, str]:
+def create_session_tokens(
+    db: Session, 
+    user: UUID, 
+    token_family: UUID | None = None 
+) -> tuple[str, str]:
     if token_family is None:
         token_family = uuid4()
     
@@ -64,7 +76,10 @@ def create_session_tokens(db: Session, user: UUID, token_family: UUID | None = N
 
     return access_token, refresh_token
 
-def rotate_refresh_token(db: Session, raw_refresh_token: str) -> tuple[str, str]:
+def rotate_refresh_token(
+    db: Session, 
+    raw_refresh_token: str
+) -> tuple[str, str]:
     hash_refresh_token = hash_token(raw_refresh_token)
     db_token = db.query(RefreshToken).filter(RefreshToken.token_hash == hash_refresh_token).first()
 
@@ -83,7 +98,10 @@ def rotate_refresh_token(db: Session, raw_refresh_token: str) -> tuple[str, str]
     db.commit()
     return create_session_tokens(db, db_token.user_id, token_family=db_token.token_family)
 
-def revoke_refresh_token(db: Session, raw_refresh_token: str) -> None:
+def revoke_refresh_token(
+    db: Session, 
+    raw_refresh_token: str
+) -> None:
     hash_refresh_token = hash_token(raw_refresh_token)
     db_token = db.query(RefreshToken).filter(RefreshToken.token_hash == hash_refresh_token).first()
 

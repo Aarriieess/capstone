@@ -2,7 +2,10 @@ from app.models.enums import PriceSource, Unit
 from app.models.ingredient_prices import IngredientPrice
 from app.models.recipe_ingredients import RecipeIngredient
 
-def to_base_unit(amount: float, unit: Unit) -> tuple[float, str]:
+def to_base_unit(
+    amount: float, 
+    unit: Unit
+) -> tuple[float, str]:
 
     if not unit:
         return (amount, "UNKNOWN")
@@ -18,7 +21,6 @@ def to_base_unit(amount: float, unit: Unit) -> tuple[float, str]:
         return (amount, "PIECE")
     else:
         return (amount, "UNKNOWN")
-
 
 def get_compatible_prices_for_ingredients(
     prices: list[IngredientPrice],
@@ -41,7 +43,6 @@ def get_compatible_prices_for_ingredients(
             return matches
 
     return []
-
 
 def cheapest_cover(
     need: float,
@@ -76,7 +77,6 @@ def cheapest_cover(
     
     return best[target], used, excess
 
-
 def calculate_ingredient_cost(
     prices: list[IngredientPrice],
     amount_needed: float,
@@ -102,7 +102,6 @@ def calculate_ingredient_cost(
 
     best_cost, _, _ = cheapest_cover(need_base, packs) 
     return round(best_cost, 2)
-
 
 def calculate_missing_core_cost(
     recipe_ingredients: list[RecipeIngredient],
@@ -139,7 +138,6 @@ def calculate_missing_core_cost(
         total_missing_cost += cost
 
     return round(total_missing_cost, 2)
-
 
 def calculate_budget_score(
     missing_core_cost: float | None, 

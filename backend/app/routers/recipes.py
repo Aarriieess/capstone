@@ -1,11 +1,12 @@
-from app.services.recipe_matching_service import find_recipe_matches
-from app.schemas.recipe_match import RecipeMatchResponse, RecipeMatchRequest
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
-
 from app.db.session import get_db
 from app.dependencies import get_current_user
-from app.models.users import User
+from app.models import User
+from app.schemas.recipe_detail import RecipeAdaptRequest, RecipeDetailResponse
+from app.schemas.recipe_match import RecipeMatchRequest, RecipeMatchResponse
+from app.services.recipe_adaptation_service import adapt_recipe, get_recipe_with_details
+from app.services.recipe_matching_service import find_recipe_matches
 
 router = APIRouter()
 
@@ -17,3 +18,37 @@ def match_recipes(
 ) -> RecipeMatchResponse:
     budget = body.budget
     return find_recipe_matches(db, body.ingredient_ids, current_user, budget)
+
+@router.get("/{recipe_id}", response_model=RecipeDetailResponse)
+def get_recipe_details(
+    recipe_id: int,
+    ingredient_ids: list[int] = Query(default=[]),
+    desired_servings: int | None = Query(default=None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> RecipeDetailResponse:
+    recipe = get_recipe_with_details(db, recipe_id)
+    return adapt_recipe(
+        recipe=recipe,
+        confirmed_ingredient_ids=ingredient_ids,
+        desired_servings=desired_servings,
+        substitutions={},
+        final=False,
+    )
+
+@router.post("/{recipe_id}/adapt", response_model=RecipeDetailResponse)
+def adapt_recipe_endpoint(
+    recipe_id: int,
+    body: RecipeAdaptRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> RecipeDetailResponse:
+    recipe = get_recipe_with_details(db, recipe_id)
+
+    return adapt_recipe(
+        recipe=recipe,
+        confirmed_ingredient_ids=body.ingredient_ids,
+        desired_servings=body.desired_servings,
+        substitutions=body.substitutions,
+        final=body.final,
+    )

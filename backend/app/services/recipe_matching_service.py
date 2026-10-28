@@ -225,13 +225,13 @@ def sort_key(r: RecipeMatchedItemResponse):
     diff_key = diff_order.get(str(r.difficulty).upper(), 99)
 
     return (
-        -r.score,                    # 1st: Highest score first (negated)
-        subs_count,                  # 2nd: Fewer substitutions first (ascending)
-        cost_key,                    # 3rd: Lower missing core cost first (ascending; None sorts last)
-        len(r.missing_ingredients),  # 4th: Fewer missing ingredients first (ascending)
-        diff_key,                    # 5th: Easier difficulty first (0=EASY, 1=MEDIUM, 2=HARD)
-        r.cook_time_minutes,         # 6th: Shorter cook time first (ascending)
-        r.recipe_id                  # 7th: Ascending recipe_id
+        -r.score,
+        subs_count,
+        cost_key,
+        len(r.missing_ingredients),
+        diff_key,
+        r.cook_time_minutes,
+        r.recipe_id
     )
 
 
