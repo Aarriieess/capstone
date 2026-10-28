@@ -45,6 +45,10 @@ app.add_middleware(SlowAPIMiddleware)
 app.include_router(detection_router, prefix="/detection", tags=["detection"])
 app.include_router(ingredients_router, prefix="/ingredients", tags=["ingredients"])
 
+from app.routers.recipes import match_recipes
+from app.schemas.recipe_match import RecipeMatchResponse
+
 app.include_router(recipes_router, prefix="/recipes", tags=["recipes"])
+app.add_api_route("/recommendations", match_recipes, methods=["POST"], response_model=RecipeMatchResponse, tags=["recipes"])
 
 app.include_router(preferences_router, tags=["preferences"])

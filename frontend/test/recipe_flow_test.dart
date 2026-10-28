@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sakaluto/models/ingredient.dart';
 import 'package:sakaluto/models/recipe_detail.dart';
 import 'package:sakaluto/models/recipe_match.dart';
+import 'package:sakaluto/screens/confirmation_screen.dart';
 import 'package:sakaluto/screens/cooking_screen.dart';
 import 'package:sakaluto/screens/recipe_match_screen.dart';
 import 'package:sakaluto/screens/recipe_preview_sheet.dart';
+import 'package:sakaluto/services/ingredients_service.dart';
 import 'package:sakaluto/services/recipe_service.dart';
 
 class FakeRecipeService extends RecipeService {
@@ -281,4 +284,75 @@ void main() {
     // Verify Start Over button
     expect(find.text('Start Over'), findsOneWidget);
   });
+
+  testWidgets('ConfirmationScreen manual entry displays quick-add chips and disables confirm until item added', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final fakeIngService = FakeIngredientsService();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ConfirmationScreen(
+          initialDetections: const [],
+          isManualEntry: true,
+          ingredientsService: fakeIngService,
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    // Verify Title
+    expect(find.text('Enter Ingredients'), findsOneWidget);
+
+    // Verify empty state text
+    expect(find.text('No ingredients added yet'), findsOneWidget);
+
+    // Verify Quick Add chip categories exist
+    expect(find.text('Pantry Basics:'), findsOneWidget);
+    expect(find.text('Quick Add Non-Detectable Staples:'), findsOneWidget);
+    expect(find.text('Common Ingredients:'), findsOneWidget);
+
+    // Verify chips
+    expect(find.text('Salt'), findsOneWidget);
+    expect(find.text('Vinegar'), findsOneWidget);
+    expect(find.text('Chicken'), findsOneWidget);
+
+    // Confirm button is initially disabled
+    final confirmFinder = find.widgetWithText(FilledButton, 'Confirm (0) Ingredients');
+    final button = tester.widget<FilledButton>(confirmFinder);
+    expect(button.onPressed, isNull);
+
+    // Tap 'Salt' chip
+    await tester.tap(find.text('Salt'));
+    await tester.pumpAndSettle();
+
+    // Verify Salt is added to list and button enabled
+    expect(find.text('Confirm (1) Ingredients'), findsOneWidget);
+    final enabledButton = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Confirm (1) Ingredients'));
+    expect(enabledButton.onPressed, isNotNull);
+  });
 }
+
+class FakeIngredientsService extends IngredientsService {
+  @override
+  Future<QuickAddIngredients> getQuickAddIngredients({bool includeDetectable = false}) async {
+    return const QuickAddIngredients(
+      basics: [
+        Ingredient(ingredientId: 10, name: 'Salt'),
+        Ingredient(ingredientId: 11, name: 'Cooking Oil'),
+      ],
+      nonDetectable: [
+        Ingredient(ingredientId: 21, name: 'Vinegar'),
+        Ingredient(ingredientId: 20, name: 'Soy Sauce'),
+      ],
+      detectable: [
+        Ingredient(ingredientId: 3, name: 'Chicken'),
+        Ingredient(ingredientId: 9, name: 'Garlic'),
+      ],
+    );
+  }
+}
+

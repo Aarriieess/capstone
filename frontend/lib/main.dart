@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'config/api_config.dart';
+import 'screens/confirmation_screen.dart';
 import 'screens/detection_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/preferences_screen.dart';
@@ -98,6 +99,24 @@ class HomePage extends StatelessWidget {
                   icon: const Icon(Icons.camera_alt),
                   label: const Text('Scan Ingredients'),
                   onPressed: () => Navigator.of(context).pushNamed(SakaLutoApp.detectionRoute),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.tonalIcon(
+                  icon: const Icon(Icons.edit_note_outlined),
+                  label: const Text('Enter Ingredients by Hand'),
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const ConfirmationScreen(
+                          initialDetections: [],
+                          isManualEntry: true,
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
               const SizedBox(height: 12),

@@ -7,10 +7,14 @@ import 'recipe_match_screen.dart';
 
 class ConfirmationScreen extends StatefulWidget {
   final List<DetectionItem> initialDetections;
+  final bool isManualEntry;
+  final IngredientsService? ingredientsService;
 
   const ConfirmationScreen({
     super.key,
-    required this.initialDetections,
+    this.initialDetections = const [],
+    this.isManualEntry = false,
+    this.ingredientsService,
   });
 
   @override
@@ -18,14 +22,19 @@ class ConfirmationScreen extends StatefulWidget {
 }
 
 class _ConfirmationScreenState extends State<ConfirmationScreen> {
-  final IngredientsService _ingredientsService = IngredientsService();
+  late final IngredientsService _ingredientsService;
   final List<Ingredient> _confirmedIngredients = [];
   final Map<int, int> _detectionCounts = {};
+
+  QuickAddIngredients? _quickAdd;
+  bool _isLoadingQuickAdd = false;
 
   @override
   void initState() {
     super.initState();
+    _ingredientsService = widget.ingredientsService ?? IngredientsService();
     _populateFromDetections();
+    _loadQuickAdd();
   }
 
   void _populateFromDetections() {
@@ -46,6 +55,25 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
     }
   }
 
+  Future<void> _loadQuickAdd() async {
+    setState(() => _isLoadingQuickAdd = true);
+    try {
+      final quickAdd = await _ingredientsService.getQuickAddIngredients(
+        includeDetectable: widget.isManualEntry,
+      );
+      if (mounted) {
+        setState(() {
+          _quickAdd = quickAdd;
+          _isLoadingQuickAdd = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isLoadingQuickAdd = false);
+      }
+    }
+  }
+
   void _removeIngredient(int index) {
     setState(() {
       _confirmedIngredients.removeAt(index);
@@ -61,7 +89,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('${ingredient.name} is already in the list.'),
-          duration: const Duration(seconds: 2),
+          duration: const Duration(seconds: 1),
         ),
       );
       return;
@@ -132,6 +160,8 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
   }
 
   void _finalizeConfirmation() {
+    if (_confirmedIngredients.isEmpty) return;
+
     final ids = _confirmedIngredients.map((e) => e.ingredientId).toList();
     final names = _confirmedIngredients.map((e) => e.name).toList();
 
@@ -151,13 +181,14 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Confirm Ingredients'),
+        title: Text(widget.isManualEntry ? 'Enter Ingredients' : 'Confirm Ingredients'),
       ),
       body: SafeArea(
         child: Column(
           children: [
+            // Top action banner
             Padding(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: Row(
                 children: [
                   Expanded(
@@ -165,13 +196,15 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Selected Ingredients',
+                          widget.isManualEntry ? 'Your Ingredients List' : 'Selected Ingredients',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         Text(
-                          'Remove mistakes or edit detected items',
+                          widget.isManualEntry
+                              ? 'Tap chips below or search to build your list'
+                              : 'Remove mistakes or edit detected items',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -179,37 +212,52 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                       ],
                     ),
                   ),
-                  OutlinedButton.icon(
+                  FilledButton.tonalIcon(
                     onPressed: _showAddIngredientModal,
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add'),
+                    icon: const Icon(Icons.search, size: 18),
+                    label: const Text('Search'),
                   ),
                 ],
               ),
             ),
+
+            // Quick-Add Chips Section (Spec §4 C4)
+            if (_isLoadingQuickAdd)
+              const LinearProgressIndicator(minHeight: 2)
+            else if (_quickAdd != null)
+              _buildQuickAddSection(theme),
+
             const Divider(height: 1),
+
+            // Ingredient Items List
             Expanded(
               child: _confirmedIngredients.isEmpty
                   ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.kitchen_outlined,
-                            size: 64,
-                            color: theme.colorScheme.outline,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'No ingredients selected',
-                            style: theme.textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Tap "Add" above to search and include ingredients.',
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        ],
+                      child: Padding(
+                        padding: const EdgeInsets.all(24.0),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.kitchen_outlined,
+                              size: 64,
+                              color: theme.colorScheme.outline,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              widget.isManualEntry
+                                  ? 'No ingredients added yet'
+                                  : 'No ingredients selected',
+                              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Tap the quick-add chips above or tap "Search" to find and add ingredients from the catalog.',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                            ),
+                          ],
+                        ),
                       ),
                     )
                   : ListView.separated(
@@ -242,7 +290,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                             subtitle: Text(
                               (count != null && count > 1)
                                   ? 'Detected $count times'
-                                  : 'Confirmed',
+                                  : (count == 1 ? 'Detected' : 'Added to pantry'),
                               style: TextStyle(
                                 color: (count != null && count > 1)
                                     ? theme.colorScheme.primary
@@ -274,6 +322,8 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                       },
                     ),
             ),
+
+            // Bottom Confirmation Action Button
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -297,6 +347,132 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildQuickAddSection(ThemeData theme) {
+    final quick = _quickAdd!;
+
+    return Container(
+      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.25),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Row 1: Common Non-Detectable core ingredients
+          if (quick.nonDetectable.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                'Quick Add Non-Detectable Staples:',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: quick.nonDetectable.map((ing) {
+                  final isAdded = _confirmedIngredients.any((i) => i.ingredientId == ing.ingredientId);
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ActionChip(
+                      avatar: Icon(
+                        isAdded ? Icons.check : Icons.add,
+                        size: 14,
+                        color: isAdded ? Colors.green : theme.colorScheme.primary,
+                      ),
+                      label: Text(ing.name),
+                      onPressed: () => _addIngredient(ing),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+            const SizedBox(height: 6),
+          ],
+
+          // Row 2: Basics (Salt, Pepper, Cooking Oil, Water)
+          if (quick.basics.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                'Pantry Basics:',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: theme.colorScheme.outline,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: quick.basics.map((ing) {
+                  final isAdded = _confirmedIngredients.any((i) => i.ingredientId == ing.ingredientId);
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ActionChip(
+                      avatar: Icon(
+                        isAdded ? Icons.check : Icons.add,
+                        size: 14,
+                        color: isAdded ? Colors.green : theme.colorScheme.outline,
+                      ),
+                      label: Text(ing.name),
+                      onPressed: () => _addIngredient(ing),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ],
+
+          // Row 3: Detectable Items (for manual entry path)
+          if (quick.detectable.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                'Common Ingredients:',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.green.shade800,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: quick.detectable.map((ing) {
+                  final isAdded = _confirmedIngredients.any((i) => i.ingredientId == ing.ingredientId);
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ActionChip(
+                      avatar: Icon(
+                        isAdded ? Icons.check : Icons.add,
+                        size: 14,
+                        color: isAdded ? Colors.green : Colors.green.shade800,
+                      ),
+                      label: Text(ing.name),
+                      onPressed: () => _addIngredient(ing),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -449,8 +625,13 @@ class _AddIngredientSheetState extends State<_AddIngredientSheet> {
     }
 
     if (_results.isEmpty) {
-      return const Center(
-        child: Text('No ingredients found.'),
+      return Center(
+        child: Text(
+          'No ingredients found.',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
       );
     }
 
@@ -459,8 +640,8 @@ class _AddIngredientSheetState extends State<_AddIngredientSheet> {
       itemBuilder: (context, index) {
         final item = _results[index];
         return ListTile(
+          leading: const Icon(Icons.add_circle_outline),
           title: Text(item.name),
-          trailing: const Icon(Icons.add_circle_outline),
           onTap: () => widget.onIngredientSelected(item),
         );
       },
