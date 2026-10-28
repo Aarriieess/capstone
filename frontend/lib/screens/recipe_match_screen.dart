@@ -2,15 +2,18 @@ import 'package:flutter/material.dart';
 
 import '../models/recipe_match.dart';
 import '../services/recipe_service.dart';
+import 'recipe_preview_sheet.dart';
 
 class RecipeMatchScreen extends StatefulWidget {
   final List<int> ingredientIds;
   final List<String> confirmedIngredientNames;
+  final RecipeService? recipeService;
 
   const RecipeMatchScreen({
     super.key,
     required this.ingredientIds,
     this.confirmedIngredientNames = const [],
+    this.recipeService,
   });
 
   @override
@@ -18,25 +21,71 @@ class RecipeMatchScreen extends StatefulWidget {
 }
 
 class _RecipeMatchScreenState extends State<RecipeMatchScreen> {
-  final RecipeService _recipeService = RecipeService();
+  late final RecipeService _recipeService;
+  final TextEditingController _budgetController = TextEditingController();
+
   RecipeMatchResponse? _response;
   bool _isLoading = true;
   String? _errorMessage;
 
+  // Filters
+  String _selectedCategory = 'ALL';
+  String _selectedMealType = 'ALL';
+  String _selectedNutrition = 'ALL';
+  double? _currentBudget;
+
+  final List<String> _categories = [
+    'ALL',
+    'CHICKEN',
+    'PORK',
+    'BEEF',
+    'SEAFOOD',
+    'VEGETABLE',
+    'NOODLES',
+  ];
+
+  final List<String> _mealTypes = [
+    'ALL',
+    'BREAKFAST',
+    'LUNCH',
+    'DINNER',
+    'SNACK',
+  ];
+
+  final List<String> _nutritionGoals = [
+    'ALL',
+    'High Protein',
+    'Low Carb',
+    'Low Calorie',
+    'Balanced',
+    'Low Fat',
+  ];
+
   @override
   void initState() {
     super.initState();
+    _recipeService = widget.recipeService ?? RecipeService();
     _loadMatches();
   }
 
-  Future<void> _loadMatches() async {
+  @override
+  void dispose() {
+    _budgetController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadMatches({double? budget}) async {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _currentBudget = budget;
     });
 
     try {
-      final response = await _recipeService.matchRecipes(widget.ingredientIds);
+      final response = await _recipeService.matchRecipes(
+        widget.ingredientIds,
+        budget: budget,
+      );
       if (mounted) {
         setState(() {
           _response = response;
@@ -53,10 +102,68 @@ class _RecipeMatchScreenState extends State<RecipeMatchScreen> {
     }
   }
 
-  Color _getMatchColor(double percentage) {
-    if (percentage >= 80.0) return Colors.green;
-    if (percentage >= 50.0) return Colors.orange;
-    return Colors.amber.shade800;
+  void _applyBudgetFilter() {
+    final text = _budgetController.text.trim();
+    if (text.isEmpty) {
+      _loadMatches(budget: null);
+    } else {
+      final val = double.tryParse(text);
+      if (val != null && val >= 0) {
+        _loadMatches(budget: val);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please enter a valid numeric budget amount.')),
+        );
+      }
+    }
+  }
+
+  void _showDietaryExplanation(String pattern) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(pattern),
+        content: Text(
+          'This recipe satisfies the $pattern dietary pattern because none of its ingredients or chosen substitutes conflict with it.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<RecipeMatchItem> get _filteredRecipes {
+    if (_response == null) return [];
+
+    return _response!.recipes.where((recipe) {
+      // Category filter
+      if (_selectedCategory != 'ALL') {
+        if (recipe.category == null ||
+            recipe.category!.toUpperCase() != _selectedCategory) {
+          return false;
+        }
+      }
+
+      // Meal type filter
+      if (_selectedMealType != 'ALL') {
+        if (!recipe.mealType.toUpperCase().contains(_selectedMealType)) {
+          return false;
+        }
+      }
+
+      // Nutrition filter
+      if (_selectedNutrition != 'ALL') {
+        if (!recipe.nutritionTags.any((t) => t.toLowerCase() == _selectedNutrition.toLowerCase())) {
+          return false;
+        }
+      }
+
+      return true;
+    }).toList();
   }
 
   @override
@@ -70,8 +177,19 @@ class _RecipeMatchScreenState extends State<RecipeMatchScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            // Pantry Ingredients summary bar
             if (widget.confirmedIngredientNames.isNotEmpty)
               _buildAvailableIngredientsBar(theme),
+
+            // Budget input field
+            _buildBudgetBar(theme),
+
+            // Filter Chips (Category, Meal Type, Nutrition)
+            _buildFilterChips(theme),
+
+            const Divider(height: 1),
+
+            // Recipe List
             Expanded(
               child: _buildBody(theme),
             ),
@@ -84,45 +202,18 @@ class _RecipeMatchScreenState extends State<RecipeMatchScreen> {
   Widget _buildAvailableIngredientsBar(ThemeData theme) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-        border: Border(
-          bottom: BorderSide(color: theme.colorScheme.outlineVariant),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Icon(Icons.inventory_2_outlined, size: 16, color: theme.colorScheme.primary),
-              const SizedBox(width: 6),
-              Text(
-                'Available Ingredients (${widget.confirmedIngredientNames.length})',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: widget.confirmedIngredientNames.map((name) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 6.0),
-                  child: Chip(
-                    label: Text(name),
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    backgroundColor: theme.colorScheme.surface,
-                    side: BorderSide(color: theme.colorScheme.outlineVariant),
-                  ),
-                );
-              }).toList(),
+          Icon(Icons.inventory_2_outlined, size: 16, color: theme.colorScheme.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Your Pantry (${widget.confirmedIngredientNames.length}): ${widget.confirmedIngredientNames.join(", ")}',
+              style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
             ),
           ),
         ],
@@ -130,44 +221,128 @@ class _RecipeMatchScreenState extends State<RecipeMatchScreen> {
     );
   }
 
-  Widget _buildBody(ThemeData theme) {
-    if (_isLoading) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const CircularProgressIndicator(),
-            const SizedBox(height: 16),
-            Text(
-              'Finding recipes you can cook...',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+  Widget _buildBudgetBar(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _budgetController,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                hintText: 'Enter your budget (e.g. 150)',
+                prefixText: '₱ ',
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                suffixIcon: _budgetController.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear, size: 18),
+                        onPressed: () {
+                          _budgetController.clear();
+                          _applyBudgetFilter();
+                        },
+                      )
+                    : null,
               ),
+              onSubmitted: (_) => _applyBudgetFilter(),
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton.tonal(
+            onPressed: _applyBudgetFilter,
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            ),
+            child: const Text('Apply'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterChips(ThemeData theme) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Row(
+        children: [
+          // Category Dropdown Filter
+          PopupMenuButton<String>(
+            initialValue: _selectedCategory,
+            onSelected: (val) => setState(() => _selectedCategory = val),
+            itemBuilder: (ctx) => _categories.map((c) => PopupMenuItem(value: c, child: Text(c))).toList(),
+            child: Chip(
+              avatar: const Icon(Icons.category_outlined, size: 14),
+              label: Text(_selectedCategory == 'ALL' ? 'Category' : _selectedCategory),
+              backgroundColor: _selectedCategory != 'ALL' ? theme.colorScheme.primaryContainer : null,
+            ),
+          ),
+          const SizedBox(width: 8),
+
+          // Meal Type Dropdown Filter
+          PopupMenuButton<String>(
+            initialValue: _selectedMealType,
+            onSelected: (val) => setState(() => _selectedMealType = val),
+            itemBuilder: (ctx) => _mealTypes.map((m) => PopupMenuItem(value: m, child: Text(m))).toList(),
+            child: Chip(
+              avatar: const Icon(Icons.restaurant_outlined, size: 14),
+              label: Text(_selectedMealType == 'ALL' ? 'Meal' : _selectedMealType),
+              backgroundColor: _selectedMealType != 'ALL' ? theme.colorScheme.primaryContainer : null,
+            ),
+          ),
+          const SizedBox(width: 8),
+
+          // Nutrition Dropdown Filter
+          PopupMenuButton<String>(
+            initialValue: _selectedNutrition,
+            onSelected: (val) => setState(() => _selectedNutrition = val),
+            itemBuilder: (ctx) => _nutritionGoals.map((g) => PopupMenuItem(value: g, child: Text(g))).toList(),
+            child: Chip(
+              avatar: const Icon(Icons.fitness_center_outlined, size: 14),
+              label: Text(_selectedNutrition == 'ALL' ? 'Nutrition' : _selectedNutrition),
+              backgroundColor: _selectedNutrition != 'ALL' ? theme.colorScheme.primaryContainer : null,
+            ),
+          ),
+
+          if (_selectedCategory != 'ALL' || _selectedMealType != 'ALL' || _selectedNutrition != 'ALL') ...[
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: () {
+                setState(() {
+                  _selectedCategory = 'ALL';
+                  _selectedMealType = 'ALL';
+                  _selectedNutrition = 'ALL';
+                });
+              },
+              child: const Text('Reset Filters'),
             ),
           ],
-        ),
-      );
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody(ThemeData theme) {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
     }
 
     if (_errorMessage != null) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.wifi_off_rounded, size: 48, color: theme.colorScheme.error),
+              Icon(Icons.error_outline, size: 48, color: theme.colorScheme.error),
               const SizedBox(height: 12),
-              Text(
-                _errorMessage!,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: theme.colorScheme.error),
-              ),
+              Text(_errorMessage!, textAlign: TextAlign.center),
               const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: _loadMatches,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Try Again'),
+              FilledButton(
+                onPressed: () => _loadMatches(budget: _currentBudget),
+                child: const Text('Try Again'),
               ),
             ],
           ),
@@ -175,28 +350,26 @@ class _RecipeMatchScreenState extends State<RecipeMatchScreen> {
       );
     }
 
-    final recipes = _response?.recipes ?? [];
+    final recipes = _filteredRecipes;
 
     if (recipes.isEmpty) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.search_off_rounded, size: 64, color: theme.colorScheme.outline),
-              const SizedBox(height: 16),
+              Icon(Icons.search_off_outlined, size: 48, color: theme.colorScheme.outline),
+              const SizedBox(height: 12),
               Text(
-                'No matching recipes found',
+                'No recipes match your criteria.',
                 style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
-                'Try adding common staples like garlic, onion, or cooking oil to discover more recipes.',
+                'Try adjusting your filters, increasing your budget, or adding more ingredients.',
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -204,188 +377,175 @@ class _RecipeMatchScreenState extends State<RecipeMatchScreen> {
       );
     }
 
-    return ListView.separated(
+    return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: recipes.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 16),
       itemBuilder: (context, index) {
         final recipe = recipes[index];
-        return _buildRecipeCard(theme, recipe);
+        return _buildRecipeCard(recipe, theme);
       },
     );
   }
 
-  Widget _buildRecipeCard(ThemeData theme, RecipeMatchItem recipe) {
-    final matchColor = _getMatchColor(recipe.matchPercentage);
-
+  Widget _buildRecipeCard(RecipeMatchItem recipe, ThemeData theme) {
     return Card(
+      margin: const EdgeInsets.only(bottom: 16),
       elevation: 0,
-      color: theme.colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: recipe.isFullMatch
-              ? Colors.green.shade300
-              : theme.colorScheme.outlineVariant,
-          width: recipe.isFullMatch ? 1.5 : 1.0,
-        ),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        recipe.name,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          RecipePreviewSheet.show(
+            context,
+            recipeId: recipe.recipeId,
+            confirmedIngredientIds: widget.ingredientIds,
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Recipe Title & Core Completeness Count
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          recipe.name,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.schedule, size: 14, color: theme.colorScheme.onSurfaceVariant),
-                              const SizedBox(width: 4),
-                              Text('${recipe.cookTimeMinutes} min', style: theme.textTheme.bodySmall),
-                            ],
+                        const SizedBox(height: 4),
+                        Text(
+                          '${recipe.servings} base servings • ${recipe.cookTimeMinutes} mins • ${recipe.difficulty}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
                           ),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.restaurant_menu, size: 14, color: theme.colorScheme.onSurfaceVariant),
-                              const SizedBox(width: 4),
-                              Text(recipe.mealType, style: theme.textTheme.bodySmall),
-                            ],
-                          ),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.bar_chart, size: 14, color: theme.colorScheme.onSurfaceVariant),
-                              const SizedBox(width: 4),
-                              Text(recipe.difficulty, style: theme.textTheme.bodySmall),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
+
+                  // Core Completeness Badge (Spec: "4/7 core ingredients", NO match percentage)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: recipe.completeness == 1.0
+                          ? Colors.green.shade50
+                          : theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: recipe.completeness == 1.0
+                            ? Colors.green.shade300
+                            : theme.colorScheme.primary.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          recipe.completeness == 1.0 ? Icons.check_circle : Icons.pie_chart_outline,
+                          size: 14,
+                          color: recipe.completeness == 1.0 ? Colors.green.shade800 : theme.colorScheme.primary,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          recipe.formattedCompleteness,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: recipe.completeness == 1.0 ? Colors.green.shade800 : theme.colorScheme.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 10),
+
+              // Estimated Base Servings Cost
+              Text(
+                recipe.formattedCost,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: recipe.missingCoreCost == 0.0
+                      ? Colors.green.shade800
+                      : theme.colorScheme.onSurface,
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: matchColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: matchColor.withValues(alpha: 0.4)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        recipe.isFullMatch
-                            ? Icons.check_circle
-                            : Icons.pie_chart_outline,
-                        size: 13,
-                        color: matchColor,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        recipe.formattedMatchPercentage,
-                        style: TextStyle(
-                          color: matchColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
+              ),
+
+              // Recommendation Explanation string
+              if (recipe.explanation.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  recipe.explanation,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontStyle: FontStyle.italic,
+                    color: theme.colorScheme.primary,
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 12),
-            const Divider(height: 1),
-            const SizedBox(height: 12),
-            if (recipe.matchedIngredients.isNotEmpty) ...[
-              Row(
-                children: [
-                  const Icon(Icons.check_circle_outline, size: 14, color: Colors.green),
-                  const SizedBox(width: 4),
-                  Text(
-                    'You have (${recipe.matchedIngredients.length}):',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.green.shade800,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: recipe.matchedIngredients.map((item) {
-                  return Chip(
-                    label: Text(item.name),
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    backgroundColor: Colors.green.shade50,
-                    side: BorderSide(color: Colors.green.shade200),
-                    labelStyle: TextStyle(
-                      fontSize: 12,
-                      color: Colors.green.shade900,
-                    ),
-                  );
-                }).toList(),
-              ),
-            ],
-            if (recipe.missingIngredients.isNotEmpty) ...[
+
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  Icon(Icons.remove_circle_outline, size: 14, color: Colors.orange.shade800),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Missing (${recipe.missingIngredients.length}):',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.orange.shade800,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
+
+              // Dietary Patterns & Nutrition Tags chips
               Wrap(
                 spacing: 6,
                 runSpacing: 4,
-                children: recipe.missingIngredients.map((item) {
-                  return Chip(
-                    label: Text(item.name),
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    backgroundColor: Colors.orange.shade50,
-                    side: BorderSide(color: Colors.orange.shade200),
-                    labelStyle: TextStyle(
-                      fontSize: 12,
-                      color: Colors.orange.shade900,
-                    ),
-                  );
-                }).toList(),
+                children: [
+                  ...recipe.dietaryPatterns.map((diet) {
+                    return ActionChip(
+                      avatar: const Icon(Icons.eco_outlined, size: 12),
+                      label: Text(diet),
+                      onPressed: () => _showDietaryExplanation(diet),
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      labelStyle: const TextStyle(fontSize: 11),
+                    );
+                  }),
+                  ...recipe.nutritionTags.map((tag) {
+                    return Chip(
+                      label: Text(tag),
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      backgroundColor: theme.colorScheme.secondaryContainer.withValues(alpha: 0.4),
+                      labelStyle: TextStyle(
+                        fontSize: 11,
+                        color: theme.colorScheme.onSecondaryContainer,
+                      ),
+                    );
+                  }),
+                ],
+              ),
+
+              const SizedBox(height: 8),
+
+              // Bottom prompt
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Text(
+                    'Tap to preview & adapt',
+                    style: TextStyle(fontSize: 11, color: theme.colorScheme.primary),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(Icons.arrow_forward_ios, size: 11, color: theme.colorScheme.primary),
+                ],
               ),
             ],
-          ],
+          ),
         ),
       ),
     );

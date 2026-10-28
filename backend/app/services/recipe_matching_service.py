@@ -128,6 +128,11 @@ def calculate_recipe_match(
     if len(matched_ingredients) == 0:
         return None
 
+    category_val = recipe.category.value if hasattr(recipe.category, "value") else str(recipe.category)
+    dietary_patterns_list = [p.value if hasattr(p, "value") else str(p) for p in (recipe.dietary_pattern or [])]
+    if "VEGAN" in dietary_patterns_list and "VEGETARIAN" in dietary_patterns_list:
+        dietary_patterns_list.remove("VEGETARIAN")
+
     return RecipeMatchedItemResponse(
         recipe_id=recipe.recipe_id,
         name=recipe.name,
@@ -135,6 +140,8 @@ def calculate_recipe_match(
         cook_time_minutes=recipe.cook_time_minutes,
         meal_type=meal_type_val,
         difficulty=difficulty_val,
+        category=category_val,
+        dietary_patterns=dietary_patterns_list,
         matched_ingredients=matched_ingredients,
         missing_ingredients=missing_ingredients,
         total_core_count=total_core,

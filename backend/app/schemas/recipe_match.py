@@ -43,6 +43,8 @@ class RecipeMatchedItemResponse(BaseModel):
     nutrition_score: float | None = None
     budget_score: float | None = None
     missing_core_cost: float | None = None 
+    category: str | None = None
+    dietary_patterns: list[str] = []
     nutrition_tags: list[str] = []
     explanation: str = ""
 
