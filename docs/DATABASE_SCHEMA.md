@@ -101,11 +101,10 @@ source            VARCHAR NOT NULL        (DOST-FNRI Food Composition Table, iFN
 source_note       TEXT NULL               (piece sizes, unit conversions, closest-item matches)
 Recipe_Videos
 One video per recipe, which is also the source the recipe was based on.
-recipe_video_id   PK
-recipe_id         FK -> Recipes UNIQUE NOT NULL
+recipe_id         PK, FK -> Recipes (ON DELETE CASCADE)
 youtube_video_id  VARCHAR(11) NOT NULL    (embed ID, derived from video_url)
 video_url         VARCHAR NOT NULL        (YouTube watch URL, also the external link)
-thumbnail_url     VARCHAR NOT NULL
+thumbnail_url     VARCHAR NOT NULL        (the seed script fills it from the video ID when blank)
 channel_name      VARCHAR NOT NULL        (shown under the player as attribution)
 video_title       VARCHAR NOT NULL
 accessed_on       DATE NOT NULL           (when the link and recipe data were checked)

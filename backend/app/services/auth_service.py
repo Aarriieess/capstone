@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 from fastapi import HTTPException
+import jwt
 
 from app.models import User, RefreshToken, UserPreferences
 from app.core.security import decode_token, hash_token, create_refresh_token, hash_password, verify_password, create_access_token
@@ -93,6 +94,30 @@ def rotate_refresh_token(
             
         db.commit()
         raise HTTPException(status_code=401, detail="Token reuse detected. Session terminated.")
+
+    now = datetime.now(timezone.utc)
+    expires_at = db_token.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+
+    if expires_at <= now:
+        db_token.is_revoked = True
+        db.commit()
+        raise HTTPException(status_code=401, detail="Refresh token has expired.")
+
+    try:
+        payload = decode_token(raw_refresh_token)
+    except jwt.InvalidTokenError:
+        db_token.is_revoked = True
+        db.commit()
+        raise HTTPException(status_code=401, detail="Invalid or expired refresh token.")
+
+    if payload.get("type") != "refresh":
+        raise HTTPException(status_code=401, detail="Invalid token type.")
+
+    user = db.query(User).filter(User.user_id == db_token.user_id).first()
+    if not user or not user.is_active:
+        raise HTTPException(status_code=403, detail="Account is inactive.")
     
     db_token.is_revoked = True
     db.commit()

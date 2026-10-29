@@ -1,4 +1,9 @@
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
+
+from app.core.rate_limit import limiter
+from app.db import session as db_session
+from app.models import RefreshToken, User
 
 
 def test_register_success(client):
@@ -153,3 +158,70 @@ def test_logout_revokes_token(client):
     # 3. Attempting to refresh with the revoked token must fail
     refresh_res = client.post("/auth/refresh", json={"refresh_token": refresh_token})
     assert refresh_res.status_code == 401
+
+
+def test_refresh_expired_token_fails(client):
+    """Expired refresh token in DB must be rejected with 401."""
+    email = f"exp_{uuid4().hex[:8]}@example.com"
+    password = "StrongPassword123!"
+
+    client.post(
+        "/auth/register",
+        json={"email": email, "password": password, "display_name": "Exp User"},
+    )
+    login_res = client.post("/auth/login", json={"email": email, "password": password})
+    refresh_token = login_res.json()["refresh_token"]
+
+    with db_session.SessionLocal() as db:
+        db_tok = db.query(RefreshToken).first()
+        db_tok.expires_at = datetime.now(timezone.utc) - timedelta(minutes=5)
+        db.commit()
+
+    res = client.post("/auth/refresh", json={"refresh_token": refresh_token})
+    assert res.status_code == 401
+    assert "expired" in res.json()["detail"].lower()
+
+
+def test_refresh_inactive_user_fails(client):
+    """Refresh token belonging to a deactivated user must be rejected with 403."""
+    email = f"inact_{uuid4().hex[:8]}@example.com"
+    password = "StrongPassword123!"
+
+    client.post(
+        "/auth/register",
+        json={"email": email, "password": password, "display_name": "Inactive User"},
+    )
+    login_res = client.post("/auth/login", json={"email": email, "password": password})
+    refresh_token = login_res.json()["refresh_token"]
+
+    with db_session.SessionLocal() as db:
+        user = db.query(User).filter(User.email == email).first()
+        user.is_active = False
+        db.commit()
+
+    res = client.post("/auth/refresh", json={"refresh_token": refresh_token})
+    assert res.status_code == 403
+    assert "inactive" in res.json()["detail"].lower()
+
+
+def test_login_rate_limiting_returns_429(client):
+    """Exceeding 5 login attempts per minute must return 429 Too Many Requests."""
+    email = f"rate_{uuid4().hex[:8]}@example.com"
+    password = "StrongPassword123!"
+    client.post(
+        "/auth/register",
+        json={"email": email, "password": password, "display_name": "Rate User"},
+    )
+
+    limiter.reset()
+    limiter.enabled = True
+    try:
+        for _ in range(5):
+            res = client.post("/auth/login", json={"email": email, "password": "WrongPassword123!"})
+            assert res.status_code == 401
+
+        sixth_res = client.post("/auth/login", json={"email": email, "password": "WrongPassword123!"})
+        assert sixth_res.status_code == 429
+    finally:
+        limiter.reset()
+        limiter.enabled = False

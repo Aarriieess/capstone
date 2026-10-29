@@ -1,5 +1,6 @@
-from app.routers.auth import refresh_token
+import pytest
 from uuid import uuid4
+from app.core.config import get_settings
 from app.core.security import (
     hash_password,
     verify_password,
@@ -44,3 +45,8 @@ def test_token_hashing():
     assert hash_token("different_string") != h1 
 
 
+def test_missing_jwt_secret_key_raises_runtime_error(monkeypatch):
+    """get_settings() must fail fast if JWT_SECRET_KEY is missing or empty."""
+    monkeypatch.setenv("JWT_SECRET_KEY", "")
+    with pytest.raises(RuntimeError, match="JWT_SECRET_KEY"):
+        get_settings()
