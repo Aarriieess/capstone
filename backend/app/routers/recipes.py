@@ -5,6 +5,7 @@ from app.dependencies import get_current_user
 from app.models import User
 from app.schemas.recipe_detail import RecipeAdaptRequest, RecipeDetailResponse
 from app.schemas.recipe_match import RecipeMatchRequest, RecipeMatchResponse
+from app.services.ingredients_service import validate_active_ingredient_ids
 from app.services.recipe_adaptation_service import adapt_recipe, get_recipe_with_details
 from app.services.recipe_matching_service import find_recipe_matches
 
@@ -16,6 +17,7 @@ def match_recipes(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ) -> RecipeMatchResponse:
+    validate_active_ingredient_ids(db, body.ingredient_ids)
     budget = body.budget
     return find_recipe_matches(db, body.ingredient_ids, current_user, budget)
 
@@ -23,10 +25,11 @@ def match_recipes(
 def get_recipe_details(
     recipe_id: int,
     ingredient_ids: list[int] = Query(default=[]),
-    desired_servings: int | None = Query(default=None),
+    desired_servings: int | None = Query(default=None, gt=0, le=50),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> RecipeDetailResponse:
+    validate_active_ingredient_ids(db, ingredient_ids)
     recipe = get_recipe_with_details(db, recipe_id)
     return adapt_recipe(
         recipe=recipe,
@@ -43,6 +46,7 @@ def adapt_recipe_endpoint(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> RecipeDetailResponse:
+    validate_active_ingredient_ids(db, body.ingredient_ids)
     recipe = get_recipe_with_details(db, recipe_id)
 
     return adapt_recipe(

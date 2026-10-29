@@ -53,6 +53,24 @@ def test_adapt_recipe_404_not_found(client):
     assert res.json()["detail"] == "Recipe not found"
 
 
+def test_recipe_details_and_adapt_reject_invalid_servings_and_unknown_ingredients(client):
+    """Invalid desired_servings (<=0 or >50) returns 422; unknown ingredient_ids returns 400."""
+    headers = get_auth_headers(client)
+
+    assert client.get("/recipes/1?desired_servings=0", headers=headers).status_code == 422
+    assert client.get("/recipes/1?desired_servings=51", headers=headers).status_code == 422
+    assert client.post("/recipes/1/adapt", json={"ingredient_ids": [3], "desired_servings": 0}, headers=headers).status_code == 422
+    assert client.post("/recipes/1/adapt", json={"ingredient_ids": [3], "desired_servings": 100}, headers=headers).status_code == 422
+
+    bad_get = client.get("/recipes/1?ingredient_ids=3&ingredient_ids=888888", headers=headers)
+    assert bad_get.status_code == 400
+    assert "888888" in bad_get.json()["detail"]
+
+    bad_adapt = client.post("/recipes/1/adapt", json={"ingredient_ids": [3, 888888]}, headers=headers)
+    assert bad_adapt.status_code == 400
+    assert "888888" in bad_adapt.json()["detail"]
+
+
 # ==============================================================================
 # GET /recipes/{id} - Preview Endpoint
 # ==============================================================================

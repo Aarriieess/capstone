@@ -31,6 +31,21 @@ def test_match_recipes_empty_ingredients(client):
     assert data["recipes"] == []
 
 
+def test_match_recipes_unknown_ingredient_id_rejected(client):
+    """Spec §3.9: Server validates every ingredient ID and rejects unknown or inactive ones."""
+    headers = get_auth_headers(client)
+    response = client.post("/recipes/match", json={"ingredient_ids": [3, 999999]}, headers=headers)
+    assert response.status_code == 400
+    assert "999999" in response.json()["detail"]
+
+
+def test_match_recipes_negative_budget_rejected(client):
+    """Negative budget must be rejected with 422 Unprocessable Entity."""
+    headers = get_auth_headers(client)
+    response = client.post("/recipes/match", json={"ingredient_ids": [3], "budget": -50.0}, headers=headers)
+    assert response.status_code == 422
+
+
 def test_match_recipes_partial_and_missing_detection(client):
     """Providing Chicken (5) and Garlic (8) should match Chicken Adobo and detect missing ingredients."""
     headers = get_auth_headers(client)
@@ -298,7 +313,3 @@ def test_deterministic_tie_breaking():
     r_id_1 = make_recipe(1)
     r_id_5 = make_recipe(5)
     assert sorted([r_id_5, r_id_1], key=sort_key) == [r_id_1, r_id_5]
-
-
-
-

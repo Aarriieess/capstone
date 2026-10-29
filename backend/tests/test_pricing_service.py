@@ -34,6 +34,16 @@ def test_cheapest_cover_package_optimizer():
     assert excess == 100.0  # Bought 400ml, needed 300ml -> 100ml excess
 
 
+def test_cheapest_cover_fractional_need_rounds_up_to_whole_package():
+    """Fractional quantities (e.g. 0.5 PIECE when scaling 4->2 servings) must require 1 package, never 0."""
+    packages = [(1.0, 12.0)]
+    cost, used, excess = cheapest_cover(0.5, packages)
+
+    assert cost == 12.0
+    assert len(used) == 1
+    assert excess == 0.5
+
+
 def test_get_compatible_prices_priority_and_dimension():
     # Chicken: has DA_SJDM (1 KG @ 195) and SM_CITY (1 KG @ 230)
     da_price = IngredientPrice(

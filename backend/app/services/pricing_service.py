@@ -1,3 +1,4 @@
+import math
 from app.models.enums import PriceSource, Unit
 from app.models.ingredient_prices import IngredientPrice
 from app.models.recipe_ingredients import RecipeIngredient
@@ -51,8 +52,9 @@ def cheapest_cover(
     if need <= 0 or not packs:
         return (0.0, [], 0.0)
 
-    max_pack = max(s for s, _ in packs)
-    cap = int(need + max_pack) + 1
+    need_units = math.ceil(need)
+    max_pack = max(math.ceil(s) for s, _ in packs)
+    cap = need_units + max_pack + 1
     INF = float("inf")
     
     best = [INF] * (cap + 1)
@@ -61,12 +63,13 @@ def cheapest_cover(
     
     for cur in range(1, cap + 1):
         for size, price in packs:
-            prev = max(0, cur - int(size))
+            step = max(1, math.ceil(size))
+            prev = max(0, cur - step)
             if best[prev] + price < best[cur]:
                 best[cur] = best[prev] + price
                 choice[cur] = (size, price, prev)
                 
-    target = min(range(int(need), cap + 1), key=lambda c: best[c])
+    target = min(range(need_units, cap + 1), key=lambda c: best[c])
     used, cur = [], target
     while cur > 0:
         size, price, prev = choice[cur]
@@ -152,10 +155,3 @@ def calculate_budget_score(
         return 1.0
     else: 
         return max(0.0, 1.0 - (missing_core_cost - budget) / budget)
-
-
-
-
-
-    
-    

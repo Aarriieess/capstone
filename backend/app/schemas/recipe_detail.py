@@ -1,5 +1,5 @@
 from typing import Any
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 class SubstituteOption(BaseModel):
     substitute_ingredient_id: int
@@ -20,7 +20,7 @@ class AdaptedIngredientItem(BaseModel):
 
 class RecipeAdaptRequest(BaseModel):
     ingredient_ids: list[int] = []
-    desired_servings: int | None = None
+    desired_servings: int | None = Field(default=None, gt=0, le=50)
     substitutions: dict[int, int] = {}
     final: bool = False
 
@@ -60,6 +60,3 @@ class RecipeDetailResponse(BaseModel):
     total_dish_cost: float | None
     instructions: list[Any] | None = None
     video: RecipeVideoResponse | None = None
-    
-
-

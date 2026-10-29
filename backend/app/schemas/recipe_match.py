@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 class RecipeMatchRequest(BaseModel):
     ingredient_ids: list[int]
-    budget: float | None = None
+    budget: float | None = Field(default=None, ge=0)
 
 
 class MatchedSubstituteIngredientItem(BaseModel):
@@ -54,5 +54,3 @@ class RecipeMatchResponse(BaseModel):
     
     recipes: list[RecipeMatchedItemResponse]
     total_matches: int
-
-
