@@ -1,7 +1,6 @@
-import io
-from PIL import Image
-from sqlalchemy.orm import Session
 from fastapi import UploadFile, File, APIRouter, Depends, HTTPException
+from fastapi.concurrency import run_in_threadpool
+from sqlalchemy.orm import Session
 
 from app.dependencies import get_current_user
 from app.models.users import User
@@ -22,6 +21,7 @@ ALLOWED_TYPES = [
 ALLOWED_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
 MAX_FILE_SIZE = 10 * 1024 * 1024
 
+
 @router.post("/detect", response_model=DetectionResponse)
 async def detect_image(
     file: UploadFile = File(...), 
@@ -39,12 +39,4 @@ async def detect_image(
     if len(image_bytes) > MAX_FILE_SIZE:
         raise HTTPException(status_code=400, detail="Image size exceeds 10MB limit")
     
-    try:
-        img = Image.open(io.BytesIO(image_bytes))
-        img.verify()
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid or corrupted image file")
-    
-    return detect_ingredients(image_bytes, db, 0.25)
-
-
+    return await run_in_threadpool(detect_ingredients, image_bytes, db, 0.25)

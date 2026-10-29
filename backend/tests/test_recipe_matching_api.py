@@ -139,6 +139,7 @@ def test_substitute_ingredient_counts_towards_completeness(client):
     assert vinegar["substitute_ingredient"] is not None
     assert vinegar["substitute_ingredient"]["substitute_ingredient_id"] == 22
     assert vinegar["substitute_ingredient"]["substitute_name"] == "Calamansi"
+    assert "1 substituted" in adobo["explanation"]
 
 
 def test_match_recipes_with_budget(client):

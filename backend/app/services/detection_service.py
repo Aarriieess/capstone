@@ -1,5 +1,6 @@
 import io
 from pathlib import Path
+from fastapi import HTTPException
 from PIL import Image, ImageOps
 from sqlalchemy.orm import Session, joinedload
 from ultralytics import YOLO
@@ -22,10 +23,15 @@ def detect_ingredients(
     db: Session,
     confidence_threshold: float = 0.25,
 ) -> DetectionResponse:
-    model = get_model()
+    try:
+        verify_img = Image.open(io.BytesIO(image_bytes))
+        verify_img.verify()
+        raw_image = Image.open(io.BytesIO(image_bytes))
+        image = ImageOps.exif_transpose(raw_image).convert("RGB")
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid or corrupted image file")
 
-    raw_image = Image.open(io.BytesIO(image_bytes))
-    image = ImageOps.exif_transpose(raw_image).convert("RGB")
+    model = get_model()
 
     results = model.predict(
         source=image,

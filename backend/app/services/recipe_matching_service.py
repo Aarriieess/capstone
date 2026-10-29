@@ -9,7 +9,7 @@ from app.schemas.recipe_match import MatchedSubstituteIngredientItem, MatchedIng
 from app.services.nutrition_service import calculate_nutrition_score, get_nutrition_tags
 from app.services.pricing_service import calculate_budget_score, calculate_ingredient_cost, calculate_missing_core_cost
 
-def generate_recommndation_explanation(
+def generate_recommendation_explanation(
     matched_core: int,
     total_core: int,
     substitutions_used: int,
@@ -22,7 +22,7 @@ def generate_recommndation_explanation(
 
     parts.append(f"Matches {matched_core}/{total_core} core ingredients")
     if substitutions_used > 0:
-        parts.append(f"{substitutions_used} subtituted")
+        parts.append(f"{substitutions_used} substituted")
     
     if nutrition_goal is not None and nutrition_score is not None and nutrition_score > 0:
         goal_name = (
@@ -45,7 +45,7 @@ def generate_recommndation_explanation(
     if nutrition_goal is None and budget is None:
         parts.append("Safe for your dietary preferences with no allergen conflicts.")
 
-    return("; ".join(parts) + ".")
+    return "; ".join(parts) + "."
 
 def calculate_recipe_match(
     recipe: Recipe,
@@ -115,7 +115,7 @@ def calculate_recipe_match(
     )
 
     substitutions_used = sum(1 for item in matched_ingredients if item.status == "SUBSTITUTED")
-    explanation = generate_recommndation_explanation(
+    explanation = generate_recommendation_explanation(
         matched_core,
         total_core,
         substitutions_used,
@@ -240,5 +240,3 @@ def sort_key(r: RecipeMatchedItemResponse):
         r.cook_time_minutes,
         r.recipe_id
     )
-
-

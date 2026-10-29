@@ -72,6 +72,9 @@ void main() {
     expect(find.text('(Optional)'), findsOneWidget);
     expect(find.text('Save Preferences'), findsOneWidget);
 
+    // Verify 'None' chip exists in all 3 sections (Allergens, Dietary Patterns, Nutrition Goal)
+    expect(find.widgetWithText(ChoiceChip, 'None'), findsNWidgets(3));
+
     // Verify chips reflect initial fake data
     final peanutChip = tester.widget<FilterChip>(
       find.widgetWithText(FilterChip, 'Peanut'),
@@ -132,7 +135,7 @@ void main() {
     expect(find.text('Got it'), findsNothing);
   });
 
-  testWidgets('Onboarding mode shows Skip button and Save & Continue', (tester) async {
+  testWidgets('Onboarding mode shows Skip button, clears preferences to empty/null, and navigates Home', (tester) async {
     final fakeService = FakePreferencesService();
     final fakeTokenStorage = FakeTokenStorage();
 
@@ -164,11 +167,14 @@ void main() {
     expect(find.text('Cancel'), findsOneWidget);
     expect(find.text('Skip for Now'), findsOneWidget);
 
-    // Tapping Skip for Now navigates to Home
+    // Tapping Skip for Now clears preferences to empty/null and navigates to Home
     await tester.tap(find.text('Skip for Now'));
     await tester.pumpAndSettle();
 
     expect(find.text('Home Screen'), findsOneWidget);
     expect(fakeTokenStorage.onboardingCompleted, isTrue);
+    expect(fakeService.data.allergy, isEmpty);
+    expect(fakeService.data.dietaryPattern, isEmpty);
+    expect(fakeService.data.nutritionGoal, isNull);
   });
 }

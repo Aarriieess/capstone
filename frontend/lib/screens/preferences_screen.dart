@@ -153,6 +153,13 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
           FilledButton(
             onPressed: () async {
               Navigator.of(ctx).pop();
+              try {
+                await _service.updatePreferences(
+                  allergy: const [],
+                  dietaryPattern: const [],
+                  nutritionGoal: null,
+                );
+              } catch (_) {}
               await _tokenStorage.setOnboardingCompleted(true);
               if (!mounted) return;
               _goToHome();
@@ -494,20 +501,19 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
 
   /// Reusable data-driven Wrap of Allergen FilterChips.
   Widget _buildAllergenChips() {
+    final noneSelected = _selectedAllergies.isEmpty;
     return Wrap(
       spacing: _PreferencesSpacing.chipSpacing,
       runSpacing: _PreferencesSpacing.chipRunSpacing,
-      children: _allergenOptions.map((opt) {
-        final val = opt['value']!;
-        final isSelected = _selectedAllergies.contains(val);
-        return FilterChip(
+      children: [
+        ChoiceChip(
           showCheckmark: false,
           visualDensity: VisualDensity.compact,
           materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
             side: BorderSide(
-              color: isSelected ? const Color(0xFF2E6930) : const Color(0xFFE5E7EB),
+              color: noneSelected ? const Color(0xFF2E6930) : const Color(0xFFE5E7EB),
               width: 1,
             ),
           ),
@@ -515,90 +521,155 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
           selectedColor: const Color(0xFFD6EAD8),
           labelPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
           label: Text(
-            opt['label']!,
+            'None',
             style: TextStyle(
               fontSize: 13.5,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-              color: isSelected ? const Color(0xFF183B1E) : const Color(0xFF4B5563),
+              fontWeight: noneSelected ? FontWeight.w600 : FontWeight.normal,
+              color: noneSelected ? const Color(0xFF183B1E) : const Color(0xFF4B5563),
             ),
           ),
-          selected: isSelected,
+          selected: noneSelected,
           onSelected: (selected) {
-            setState(() {
-              if (selected) {
-                _selectedAllergies.add(val);
-              } else {
-                _selectedAllergies.remove(val);
-              }
-            });
+            if (selected) {
+              setState(() => _selectedAllergies.clear());
+            }
           },
-        );
-      }).toList(),
+        ),
+        ..._allergenOptions.map((opt) {
+          final val = opt['value']!;
+          final isSelected = _selectedAllergies.contains(val);
+          return FilterChip(
+            showCheckmark: false,
+            visualDensity: VisualDensity.compact,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: BorderSide(
+                color: isSelected ? const Color(0xFF2E6930) : const Color(0xFFE5E7EB),
+                width: 1,
+              ),
+            ),
+            backgroundColor: const Color(0xFFF3F4F6),
+            selectedColor: const Color(0xFFD6EAD8),
+            labelPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            label: Text(
+              opt['label']!,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                color: isSelected ? const Color(0xFF183B1E) : const Color(0xFF4B5563),
+              ),
+            ),
+            selected: isSelected,
+            onSelected: (selected) {
+              setState(() {
+                if (selected) {
+                  _selectedAllergies.add(val);
+                } else {
+                  _selectedAllergies.remove(val);
+                }
+              });
+            },
+          );
+        }),
+      ],
     );
   }
 
   /// Reusable data-driven Wrap of Dietary Pattern chips with inline info buttons.
   Widget _buildDietaryChips() {
+    final noneSelected = _selectedDietaryPatterns.isEmpty;
     return Wrap(
       spacing: _PreferencesSpacing.chipSpacing,
       runSpacing: _PreferencesSpacing.chipRunSpacing,
-      children: _dietaryOptions.map((opt) {
-        final val = opt['value']!;
-        final isSelected = _selectedDietaryPatterns.contains(val);
-        return Material(
-          color: isSelected ? const Color(0xFFD6EAD8) : const Color(0xFFF3F4F6),
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: isSelected ? const Color(0xFF2E6930) : const Color(0xFFE5E7EB),
-                width: 1,
-              ),
+      children: [
+        ChoiceChip(
+          showCheckmark: false,
+          visualDensity: VisualDensity.compact,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(
+              color: noneSelected ? const Color(0xFF2E6930) : const Color(0xFFE5E7EB),
+              width: 1,
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                InkWell(
-                  borderRadius: const BorderRadius.horizontal(left: Radius.circular(10)),
-                  onTap: () {
-                    setState(() {
-                      if (isSelected) {
-                        _selectedDietaryPatterns.remove(val);
-                      } else {
-                        _selectedDietaryPatterns.add(val);
-                      }
-                    });
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
-                    child: Text(
-                      opt['label']!,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                        color: isSelected ? const Color(0xFF183B1E) : const Color(0xFF4B5563),
+          ),
+          backgroundColor: const Color(0xFFF3F4F6),
+          selectedColor: const Color(0xFFD6EAD8),
+          labelPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          label: Text(
+            'None',
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: noneSelected ? FontWeight.w600 : FontWeight.normal,
+              color: noneSelected ? const Color(0xFF183B1E) : const Color(0xFF4B5563),
+            ),
+          ),
+          selected: noneSelected,
+          onSelected: (selected) {
+            if (selected) {
+              setState(() => _selectedDietaryPatterns.clear());
+            }
+          },
+        ),
+        ..._dietaryOptions.map((opt) {
+          final val = opt['value']!;
+          final isSelected = _selectedDietaryPatterns.contains(val);
+          return Material(
+            color: isSelected ? const Color(0xFFD6EAD8) : const Color(0xFFF3F4F6),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: isSelected ? const Color(0xFF2E6930) : const Color(0xFFE5E7EB),
+                  width: 1,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  InkWell(
+                    borderRadius: const BorderRadius.horizontal(left: Radius.circular(10)),
+                    onTap: () {
+                      setState(() {
+                        if (isSelected) {
+                          _selectedDietaryPatterns.remove(val);
+                        } else {
+                          _selectedDietaryPatterns.add(val);
+                        }
+                      });
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+                      child: Text(
+                        opt['label']!,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                          color: isSelected ? const Color(0xFF183B1E) : const Color(0xFF4B5563),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                InkWell(
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () => _showDietaryExplanation(opt['label']!, opt['explanation']!),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(2, 6, 8, 6),
-                    child: Icon(
-                      Icons.info_outline,
-                      size: 15,
-                      color: isSelected ? const Color(0xFF183B1E) : const Color(0xFF6B7280),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => _showDietaryExplanation(opt['label']!, opt['explanation']!),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(2, 6, 8, 6),
+                      child: Icon(
+                        Icons.info_outline,
+                        size: 15,
+                        color: isSelected ? const Color(0xFF183B1E) : const Color(0xFF6B7280),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        );
-      }).toList(),
+          );
+        }),
+      ],
     );
   }
 

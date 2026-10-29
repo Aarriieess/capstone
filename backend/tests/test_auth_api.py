@@ -87,6 +87,11 @@ def test_login_success_and_access_me(client):
     assert me_res.json()["email"] == email
     assert me_res.json()["display_name"] == "Login User"
 
+    # Also verify canonical top-level GET /me route alias per Spec §3.9
+    top_me_res = client.get("/me", headers=headers)
+    assert top_me_res.status_code == 200
+    assert top_me_res.json()["email"] == email
+
 
 def test_login_invalid_password_fails(client):
     email = f"fail_{uuid4().hex[:8]}@example.com"

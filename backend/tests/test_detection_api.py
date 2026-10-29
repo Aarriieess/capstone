@@ -55,3 +55,8 @@ def test_detect_valid_image_success(client):
     assert "total_detected" in data
     assert isinstance(data["detections"], list)
     assert data["total_detected"] == len(data["detections"])
+
+    # Also verify canonical top-level POST /detect route alias per Spec §3.9
+    alias_res = client.post("/detect", files={"file": ("ingredient.jpg", create_test_image_bytes(), "image/jpeg")}, headers=headers)
+    assert alias_res.status_code == 200
+    assert "detections" in alias_res.json()

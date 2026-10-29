@@ -91,6 +91,32 @@ def test_update_preferences_partial_and_clear(client):
     assert put_res.json()["allergy"] == ["EGG"]
 
 
+def test_update_preferences_empty_lists_normalized_to_null_and_missing_body_returns_422(client):
+    """DATABASE_SCHEMA.md: An empty selection is saved as NULL; missing body returns 422."""
+    headers = get_auth_headers(client)
+
+    # Set non-empty lists first
+    client.put(
+        "/me/preferences",
+        json={"allergy": ["EGG"], "dietary_pattern": ["HALAL"]},
+        headers=headers,
+    )
+
+    # Sending empty lists [] must persist as None (NULL)
+    res_empty = client.put(
+        "/me/preferences",
+        json={"allergy": [], "dietary_pattern": []},
+        headers=headers,
+    )
+    assert res_empty.status_code == 200
+    assert res_empty.json()["allergy"] is None
+    assert res_empty.json()["dietary_pattern"] is None
+
+    # Sending no JSON body at all must return 422 instead of 500 AttributeError
+    res_no_body = client.put("/me/preferences", headers=headers)
+    assert res_no_body.status_code == 422
+
+
 def test_hard_filter_excludes_allergen_conflict(client):
     """A user allergic to PEANUT must never receive Beef Kare-Kare in /recipes/match."""
     headers = get_auth_headers(client)
