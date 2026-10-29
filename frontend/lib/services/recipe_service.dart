@@ -4,28 +4,52 @@ import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 import '../models/recipe_detail.dart';
 import '../models/recipe_match.dart';
+import 'auth_service.dart';
 import 'token_storage.dart';
 
 class RecipeService {
   final TokenStorage _tokenStorage;
   final http.Client _client;
+  final AuthService _authService;
 
   RecipeService({
     TokenStorage? tokenStorage,
     http.Client? client,
+    AuthService? authService,
   })  : _tokenStorage = tokenStorage ?? TokenStorage(),
-        _client = client ?? http.Client();
+        _client = client ?? http.Client(),
+        _authService = authService ??
+            AuthService(
+              tokenStorage: tokenStorage,
+              client: client,
+            );
+
+  Future<http.Response> _sendAuthorized(
+    Future<http.Response> Function(String token) requestFn,
+  ) async {
+    var token = await _tokenStorage.getAccessToken();
+    if (token == null) {
+      throw Exception('Authentication required. Please log in.');
+    }
+
+    var response = await requestFn(token);
+    if (response.statusCode == 401) {
+      final refreshed = await _authService.refreshToken();
+      if (refreshed) {
+        token = await _tokenStorage.getAccessToken();
+        if (token != null) {
+          response = await requestFn(token);
+        }
+      }
+    }
+    return response;
+  }
 
   /// Sends confirmed ingredient IDs and optional budget to the matching engine.
   Future<RecipeMatchResponse> matchRecipes(
     List<int> ingredientIds, {
     double? budget,
   }) async {
-    final token = await _tokenStorage.getAccessToken();
-    if (token == null) {
-      throw Exception('Authentication required. Please log in.');
-    }
-
     final uri = Uri.parse('${ApiConfig.baseUrl}/recipes/match');
     final Map<String, dynamic> body = {
       'ingredient_ids': ingredientIds,
@@ -34,19 +58,21 @@ class RecipeService {
       body['budget'] = budget;
     }
 
-    final response = await _client
-        .post(
-          uri,
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Content-Type': 'application/json',
-          },
-          body: jsonEncode(body),
-        )
-        .timeout(
-          const Duration(seconds: 10),
-          onTimeout: () => throw Exception('Recipe search timed out. Ensure backend is reachable.'),
-        );
+    final response = await _sendAuthorized(
+      (token) => _client
+          .post(
+            uri,
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(
+            const Duration(seconds: 10),
+            onTimeout: () => throw Exception('Recipe search timed out. Ensure backend is reachable.'),
+          ),
+    );
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -69,16 +95,6 @@ class RecipeService {
     List<int> ingredientIds = const [],
     int? desiredServings,
   }) async {
-    final token = await _tokenStorage.getAccessToken();
-    if (token == null) {
-      throw Exception('Authentication required. Please log in.');
-    }
-
-    final queryParams = <String, String>{};
-    if (desiredServings != null) {
-      queryParams['desired_servings'] = desiredServings.toString();
-    }
-
     // Construct URI with repeating query parameters for ingredient_ids
     var uriString = '${ApiConfig.baseUrl}/recipes/$recipeId';
     final queryParts = <String>[];
@@ -92,15 +108,19 @@ class RecipeService {
       uriString += '?${queryParts.join('&')}';
     }
 
-    final response = await _client.get(
-      Uri.parse(uriString),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      },
-    ).timeout(
-      const Duration(seconds: 10),
-      onTimeout: () => throw Exception('Recipe preview request timed out.'),
+    final response = await _sendAuthorized(
+      (token) => _client
+          .get(
+            Uri.parse(uriString),
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+          )
+          .timeout(
+            const Duration(seconds: 10),
+            onTimeout: () => throw Exception('Recipe preview request timed out.'),
+          ),
     );
 
     if (response.statusCode == 200) {
@@ -126,11 +146,6 @@ class RecipeService {
     Map<int, int> substitutions = const {},
     bool finalLetsCook = false,
   }) async {
-    final token = await _tokenStorage.getAccessToken();
-    if (token == null) {
-      throw Exception('Authentication required. Please log in.');
-    }
-
     final uri = Uri.parse('${ApiConfig.baseUrl}/recipes/$recipeId/adapt');
     final Map<String, dynamic> body = {
       'ingredient_ids': ingredientIds,
@@ -139,19 +154,21 @@ class RecipeService {
       'final': finalLetsCook,
     };
 
-    final response = await _client
-        .post(
-          uri,
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Content-Type': 'application/json',
-          },
-          body: jsonEncode(body),
-        )
-        .timeout(
-          const Duration(seconds: 10),
-          onTimeout: () => throw Exception('Recipe adaptation request timed out.'),
-        );
+    final response = await _sendAuthorized(
+      (token) => _client
+          .post(
+            uri,
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(
+            const Duration(seconds: 10),
+            onTimeout: () => throw Exception('Recipe adaptation request timed out.'),
+          ),
+    );
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body) as Map<String, dynamic>;

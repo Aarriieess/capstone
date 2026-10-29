@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
+import 'auth_service.dart';
 import 'token_storage.dart';
 
 class UserPreferencesData {
@@ -42,34 +43,59 @@ class UserPreferencesData {
 class PreferencesService {
   final TokenStorage _tokenStorage;
   final http.Client _client;
+  final AuthService _authService;
 
   PreferencesService({
     TokenStorage? tokenStorage,
     http.Client? client,
+    AuthService? authService,
   })  : _tokenStorage = tokenStorage ?? TokenStorage(),
-        _client = client ?? http.Client();
+        _client = client ?? http.Client(),
+        _authService = authService ??
+            AuthService(
+              tokenStorage: tokenStorage,
+              client: client,
+            );
 
-  /// Fetches the current user's preferences from the backend.
-  Future<UserPreferencesData> getPreferences() async {
-    final token = await _tokenStorage.getAccessToken();
+  Future<http.Response> _sendAuthorized(
+    Future<http.Response> Function(String token) requestFn,
+  ) async {
+    var token = await _tokenStorage.getAccessToken();
     if (token == null) {
       throw Exception('Authentication required. Please log in.');
     }
 
+    var response = await requestFn(token);
+    if (response.statusCode == 401) {
+      final refreshed = await _authService.refreshToken();
+      if (refreshed) {
+        token = await _tokenStorage.getAccessToken();
+        if (token != null) {
+          response = await requestFn(token);
+        }
+      }
+    }
+    return response;
+  }
+
+  /// Fetches the current user's preferences from the backend.
+  Future<UserPreferencesData> getPreferences() async {
     final uri = Uri.parse('${ApiConfig.baseUrl}/me/preferences');
 
-    final response = await _client
-        .get(
-          uri,
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Content-Type': 'application/json',
-          },
-        )
-        .timeout(
-          const Duration(seconds: 10),
-          onTimeout: () => throw Exception('Connection timed out. Ensure the backend server is running.'),
-        );
+    final response = await _sendAuthorized(
+      (token) => _client
+          .get(
+            uri,
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+          )
+          .timeout(
+            const Duration(seconds: 10),
+            onTimeout: () => throw Exception('Connection timed out. Ensure the backend server is running.'),
+          ),
+    );
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -92,30 +118,27 @@ class PreferencesService {
     required List<String> dietaryPattern,
     String? nutritionGoal,
   }) async {
-    final token = await _tokenStorage.getAccessToken();
-    if (token == null) {
-      throw Exception('Authentication required. Please log in.');
-    }
-
     final uri = Uri.parse('${ApiConfig.baseUrl}/me/preferences');
 
-    final response = await _client
-        .put(
-          uri,
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Content-Type': 'application/json',
-          },
-          body: jsonEncode({
-            'allergy': allergy,
-            'dietary_pattern': dietaryPattern,
-            'nutrition_goal': nutritionGoal,
-          }),
-        )
-        .timeout(
-          const Duration(seconds: 10),
-          onTimeout: () => throw Exception('Connection timed out. Ensure the backend server is running.'),
-        );
+    final response = await _sendAuthorized(
+      (token) => _client
+          .put(
+            uri,
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({
+              'allergy': allergy,
+              'dietary_pattern': dietaryPattern,
+              'nutrition_goal': nutritionGoal,
+            }),
+          )
+          .timeout(
+            const Duration(seconds: 10),
+            onTimeout: () => throw Exception('Connection timed out. Ensure the backend server is running.'),
+          ),
+    );
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body) as Map<String, dynamic>;

@@ -41,5 +41,6 @@ class TokenStorage {
   Future<void> clearTokens() async {
     await _storage.delete(key: _accessTokenKey);
     await _storage.delete(key: _refreshTokenKey);
+    await _storage.delete(key: _onboardingCompletedKey);
   }
 }

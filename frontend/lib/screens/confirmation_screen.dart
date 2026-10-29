@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models/detection.dart';
@@ -24,6 +25,7 @@ class ConfirmationScreen extends StatefulWidget {
 class _ConfirmationScreenState extends State<ConfirmationScreen> {
   late final IngredientsService _ingredientsService;
   final List<Ingredient> _confirmedIngredients = [];
+  final List<DetectionItem> _unresolvedDetections = [];
   final Map<int, int> _detectionCounts = {};
   final Map<int, double> _detectionConfidences = {};
 
@@ -57,6 +59,8 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
             ),
           );
         }
+      } else {
+        _unresolvedDetections.add(item);
       }
     }
   }
@@ -83,6 +87,28 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
   void _removeIngredient(int index) {
     setState(() {
       _confirmedIngredients.removeAt(index);
+    });
+  }
+
+  void _removeUnresolvedDetection(int index) {
+    setState(() {
+      _unresolvedDetections.removeAt(index);
+    });
+  }
+
+  void _resolveDetection(int index, Ingredient mappedIngredient) {
+    final unresolved = _unresolvedDetections[index];
+    setState(() {
+      _unresolvedDetections.removeAt(index);
+      _detectionCounts[mappedIngredient.ingredientId] =
+          (_detectionCounts[mappedIngredient.ingredientId] ?? 0) + 1;
+      final existingConf = _detectionConfidences[mappedIngredient.ingredientId];
+      if (existingConf == null || unresolved.confidence > existingConf) {
+        _detectionConfidences[mappedIngredient.ingredientId] = unresolved.confidence;
+      }
+      if (!_confirmedIngredients.any((i) => i.ingredientId == mappedIngredient.ingredientId)) {
+        _confirmedIngredients.add(mappedIngredient);
+      }
     });
   }
 
@@ -165,8 +191,27 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
     );
   }
 
+  Future<void> _showResolveDetectionModal(int index) async {
+    final current = _unresolvedDetections[index];
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => _AddIngredientSheet(
+        title: 'Map "${current.label}" to Ingredient',
+        ingredientsService: _ingredientsService,
+        onIngredientSelected: (ingredient) {
+          _resolveDetection(index, ingredient);
+          Navigator.of(context).pop();
+        },
+      ),
+    );
+  }
+
   void _finalizeConfirmation() {
-    if (_confirmedIngredients.isEmpty) return;
+    if (_confirmedIngredients.isEmpty || _unresolvedDetections.isNotEmpty) return;
 
     final ids = _confirmedIngredients.map((e) => e.ingredientId).toList();
     final names = _confirmedIngredients.map((e) => e.name).toList();
@@ -184,6 +229,8 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final totalItems = _unresolvedDetections.length + _confirmedIngredients.length;
+    final canConfirm = _confirmedIngredients.isNotEmpty && _unresolvedDetections.isEmpty;
 
     return Scaffold(
       appBar: AppBar(
@@ -235,9 +282,31 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
 
             const Divider(height: 1),
 
+            if (_unresolvedDetections.isNotEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                color: theme.colorScheme.errorContainer,
+                child: Row(
+                  children: [
+                    Icon(Icons.error_outline, size: 18, color: theme.colorScheme.onErrorContainer),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${_unresolvedDetections.length} unrecognized detection(s) must be mapped or removed before confirming.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onErrorContainer,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
             // Ingredient Items List
             Expanded(
-              child: _confirmedIngredients.isEmpty
+              child: totalItems == 0
                   ? Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24.0),
@@ -268,10 +337,68 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                     )
                   : ListView.separated(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      itemCount: _confirmedIngredients.length,
+                      itemCount: totalItems,
                       separatorBuilder: (context, index) => const SizedBox(height: 8),
                       itemBuilder: (context, index) {
-                        final item = _confirmedIngredients[index];
+                        if (index < _unresolvedDetections.length) {
+                          final unresolved = _unresolvedDetections[index];
+                          return Card(
+                            elevation: 0,
+                            color: theme.colorScheme.errorContainer.withValues(alpha: 0.35),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              side: BorderSide(color: theme.colorScheme.error),
+                            ),
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: theme.colorScheme.errorContainer,
+                                child: Icon(
+                                  Icons.help_outline,
+                                  color: theme.colorScheme.onErrorContainer,
+                                ),
+                              ),
+                              title: Text(
+                                unresolved.displayName,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                              ),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${(unresolved.confidence * 100).toStringAsFixed(1)}% confidence • Unmapped label',
+                                    style: TextStyle(
+                                      color: theme.colorScheme.error,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(Icons.edit_outlined),
+                                    tooltip: 'Map to Ingredient',
+                                    onPressed: () => _showResolveDetectionModal(index),
+                                  ),
+                                  IconButton(
+                                    icon: Icon(
+                                      Icons.delete_outline,
+                                      color: theme.colorScheme.error,
+                                    ),
+                                    tooltip: 'Remove',
+                                    onPressed: () => _removeUnresolvedDetection(index),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+
+                        final confirmedIndex = index - _unresolvedDetections.length;
+                        final item = _confirmedIngredients[confirmedIndex];
                         final count = _detectionCounts[item.ingredientId];
                         final conf = _detectionConfidences[item.ingredientId];
                         final isLowConfidence = conf != null && conf < 0.50;
@@ -382,7 +509,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                                 IconButton(
                                   icon: const Icon(Icons.edit_outlined),
                                   tooltip: 'Edit / Replace',
-                                  onPressed: () => _showEditIngredientModal(index),
+                                  onPressed: () => _showEditIngredientModal(confirmedIndex),
                                 ),
                                 IconButton(
                                   icon: Icon(
@@ -390,7 +517,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                                     color: theme.colorScheme.error,
                                   ),
                                   tooltip: 'Remove',
-                                  onPressed: () => _removeIngredient(index),
+                                  onPressed: () => _removeIngredient(confirmedIndex),
                                 ),
                               ],
                             ),
@@ -416,7 +543,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: _confirmedIngredients.isEmpty ? null : _finalizeConfirmation,
+                  onPressed: canConfirm ? _finalizeConfirmation : null,
                   icon: const Icon(Icons.check),
                   label: Text('Confirm (${_confirmedIngredients.length}) Ingredients'),
                 ),
@@ -572,6 +699,8 @@ class _AddIngredientSheet extends StatefulWidget {
 
 class _AddIngredientSheetState extends State<_AddIngredientSheet> {
   final TextEditingController _searchController = TextEditingController();
+  Timer? _debounceTimer;
+  int _searchRequestSeq = 0;
   List<Ingredient> _results = [];
   bool _isLoading = false;
   String? _errorMessage;
@@ -584,6 +713,7 @@ class _AddIngredientSheetState extends State<_AddIngredientSheet> {
 
   @override
   void dispose() {
+    _debounceTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -592,7 +722,16 @@ class _AddIngredientSheetState extends State<_AddIngredientSheet> {
     await _search('');
   }
 
+  void _onSearchChanged(String value) {
+    _debounceTimer?.cancel();
+    setState(() {});
+    _debounceTimer = Timer(const Duration(milliseconds: 250), () {
+      _search(value);
+    });
+  }
+
   Future<void> _search(String query) async {
+    final requestId = ++_searchRequestSeq;
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -600,14 +739,14 @@ class _AddIngredientSheetState extends State<_AddIngredientSheet> {
 
     try {
       final items = await widget.ingredientsService.getIngredients(query: query);
-      if (mounted) {
+      if (mounted && requestId == _searchRequestSeq) {
         setState(() {
           _results = items;
           _isLoading = false;
         });
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && requestId == _searchRequestSeq) {
         setState(() {
           _errorMessage = e.toString().replaceFirst('Exception: ', '');
           _isLoading = false;
@@ -661,6 +800,7 @@ class _AddIngredientSheetState extends State<_AddIngredientSheet> {
                       ? IconButton(
                           icon: const Icon(Icons.clear),
                           onPressed: () {
+                            _debounceTimer?.cancel();
                             _searchController.clear();
                             _search('');
                           },
@@ -671,7 +811,7 @@ class _AddIngredientSheetState extends State<_AddIngredientSheet> {
                   ),
                   contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 12),
                 ),
-                onChanged: (value) => _search(value),
+                onChanged: _onSearchChanged,
               ),
             ),
             const SizedBox(height: 8),

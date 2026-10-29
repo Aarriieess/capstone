@@ -49,16 +49,18 @@ class _RecipeMatchScreenState extends State<RecipeMatchScreen> {
     'BREAKFAST',
     'LUNCH',
     'DINNER',
-    'SNACK',
+    'MERIENDA',
   ];
 
   final List<String> _nutritionGoals = [
     'ALL',
     'High Protein',
-    'Low Carb',
-    'Low Calorie',
-    'Balanced',
+    'Low Sodium',
     'Low Fat',
+    'Low Sugar',
+    'Low Carb',
+    'High Fiber',
+    'Low Calorie',
   ];
 
   @override

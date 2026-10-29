@@ -372,6 +372,54 @@ void main() {
     expect(find.text('Check this'), findsOneWidget);
   });
 
+  testWidgets('ConfirmationScreen displays unresolved detections and blocks Confirm until removed', (tester) async {
+    final detections = [
+      const DetectionItem(
+        label: 'chicken',
+        confidence: 0.90,
+        ingredientId: 3,
+        ingredientName: 'Chicken',
+      ),
+      const DetectionItem(
+        label: 'mystery_label',
+        confidence: 0.65,
+        ingredientId: null,
+        ingredientName: null,
+      ),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ConfirmationScreen(
+          initialDetections: detections,
+          isManualEntry: false,
+          ingredientsService: FakeIngredientsService(),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    // Unresolved detection banner and item are shown
+    expect(
+      find.text('1 unrecognized detection(s) must be mapped or removed before confirming.'),
+      findsOneWidget,
+    );
+    expect(find.text('mystery_label'), findsOneWidget);
+
+    // Confirm button is disabled while unresolved detection remains
+    final confirmFinder = find.widgetWithText(FilledButton, 'Confirm (1) Ingredients');
+    expect(tester.widget<FilledButton>(confirmFinder).onPressed, isNull);
+
+    // Remove the unresolved detection (first delete button in the list)
+    await tester.tap(find.byIcon(Icons.delete_outline).first);
+    await tester.pumpAndSettle();
+
+    // Unresolved item removed and Confirm button enabled
+    expect(find.text('mystery_label'), findsNothing);
+    expect(tester.widget<FilledButton>(confirmFinder).onPressed, isNotNull);
+  });
+
   testWidgets('CookingScreen displays In Pantry, To Buy, and Replaced badges', (tester) async {
     final adaptedRecipe = RecipeDetail(
       recipeId: 1,
@@ -459,4 +507,3 @@ class FakeIngredientsService extends IngredientsService {
     );
   }
 }
-
