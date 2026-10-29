@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import delete
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.db.session import SessionLocal
@@ -319,6 +320,12 @@ def validate_datasets(data_dir: Path) -> dict[str, list[dict[str, str]]]:
         if "watch?v=" not in url or len(url.split("watch?v=")[1]) != 11:
             add_err("recipe_videos.csv", i, f"invalid YouTube URL '{url}' (must have 11-char watch?v= ID)")
 
+        if not r.get("channel_name", "").strip():
+            add_err("recipe_videos.csv", i, "channel_name cannot be empty")
+
+        if not r.get("video_title", "").strip():
+            add_err("recipe_videos.csv", i, "video_title cannot be empty")
+
         try:
             date.fromisoformat(r.get("accessed_on", "").strip())
         except ValueError:
@@ -601,11 +608,12 @@ def seed_database(db: Session, data_dir: Path = DEFAULT_SAMPLE_DATA_DIR, clean: 
         r_id = rec_name_to_id[key(row["recipe"])]
         url = row["video_url"].strip()
         yt_id = url.split("watch?v=")[1]
+        thumb = row.get("thumbnail_url", "").strip() or f"https://img.youtube.com/vi/{yt_id}/hqdefault.jpg"
         vid_obj = RecipeVideo(
             recipe_id=r_id,
             youtube_video_id=yt_id,
             video_url=url,
-            thumbnail_url=row["thumbnail_url"].strip(),
+            thumbnail_url=thumb,
             channel_name=row["channel_name"].strip(),
             video_title=row["video_title"].strip(),
             accessed_on=date.fromisoformat(row["accessed_on"].strip()),
@@ -619,7 +627,7 @@ def seed_database(db: Session, data_dir: Path = DEFAULT_SAMPLE_DATA_DIR, clean: 
     print("Seeding Ingredient Prices...")
     for row in datasets["ingredient_prices"]:
         i_id = ing_name_to_id[key(row["ingredient"])]
-        price_obj = IngredientPrice(
+        stmt = pg_insert(IngredientPrice).values(
             ingredient_id=i_id,
             source=PriceSource(row["source"].strip()),
             amount=Decimal(row["amount"].strip()),
@@ -629,7 +637,16 @@ def seed_database(db: Session, data_dir: Path = DEFAULT_SAMPLE_DATA_DIR, clean: 
             is_active=True,
             source_note=row.get("source_note", "").strip() or None,
         )
-        db.add(price_obj)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=["ingredient_id", "source", "amount", "unit"],
+            set_={
+                "price": stmt.excluded.price,
+                "price_date": stmt.excluded.price_date,
+                "is_active": stmt.excluded.is_active,
+                "source_note": stmt.excluded.source_note,
+            },
+        )
+        db.execute(stmt)
 
     db.commit()
     counts["ingredient_prices"] = len(datasets["ingredient_prices"])

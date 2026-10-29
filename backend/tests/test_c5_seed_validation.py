@@ -2,11 +2,16 @@
 
 import csv
 import shutil
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from sqlalchemy import text
 
-from app.db.seed import DEFAULT_SAMPLE_DATA_DIR, validate_datasets
+from app.db import session as db_session
+from app.db.seed import DEFAULT_SAMPLE_DATA_DIR, seed_database, validate_datasets
+from app.models.ingredient_prices import IngredientPrice
+from app.models.recipe_videos import RecipeVideo
 
 
 @pytest.fixture
@@ -201,6 +206,30 @@ def test_invalid_youtube_video_url_fails(base_sample_dir: Path):
         validate_datasets(base_sample_dir)
 
 
+def test_empty_video_channel_name_fails(base_sample_dir: Path):
+    """Recipe videos with an empty channel_name must fail validation."""
+    def mutate(rows):
+        rows[0]["channel_name"] = "   "
+        return rows
+
+    modify_csv(base_sample_dir / "recipe_videos.csv", mutate)
+
+    with pytest.raises(ValueError, match="channel_name cannot be empty"):
+        validate_datasets(base_sample_dir)
+
+
+def test_empty_video_title_fails(base_sample_dir: Path):
+    """Recipe videos with an empty video_title must fail validation."""
+    def mutate(rows):
+        rows[0]["video_title"] = ""
+        return rows
+
+    modify_csv(base_sample_dir / "recipe_videos.csv", mutate)
+
+    with pytest.raises(ValueError, match="video_title cannot be empty"):
+        validate_datasets(base_sample_dir)
+
+
 def test_missing_nutrition_row_fails(base_sample_dir: Path):
     """Every recipe must have an associated nutrition row."""
     def mutate(rows):
@@ -222,3 +251,74 @@ def test_negative_or_zero_price_fails(base_sample_dir: Path):
 
     with pytest.raises(ValueError, match="price must be greater than 0"):
         validate_datasets(base_sample_dir)
+
+
+def test_blank_thumbnail_fallback_and_price_upsert(base_sample_dir: Path):
+    """Blank thumbnail_url auto-fills from YouTube video ID and ingredient_prices upserts on conflict."""
+    def mutate_videos(rows):
+        rows[0]["thumbnail_url"] = ""
+        return rows
+
+    modify_csv(base_sample_dir / "recipe_videos.csv", mutate_videos)
+
+    assert db_session.SessionLocal is not None
+    with db_session.SessionLocal() as session:
+        try:
+            # Reset sequences and seed modified dataset
+            session.execute(
+                text(
+                    "TRUNCATE TABLE ingredient_prices, recipe_videos, recipe_nutrition, "
+                    "substitutes, recipe_ingredients, recipes, ingredient_detection_labels, ingredients "
+                    "RESTART IDENTITY CASCADE"
+                )
+            )
+            session.execute(text("SELECT setval(pg_get_serial_sequence('ingredients', 'ingredient_id'), 2, true)"))
+            session.commit()
+
+            seed_database(session, base_sample_dir, clean=False)
+
+            first_video = session.query(RecipeVideo).order_by(RecipeVideo.recipe_id).first()
+            assert first_video is not None
+            assert first_video.thumbnail_url == f"https://img.youtube.com/vi/{first_video.youtube_video_id}/hqdefault.jpg"
+
+            # Verify upsert on (ingredient_id, source, amount, unit) updates price in place
+            first_price = session.query(IngredientPrice).order_by(IngredientPrice.ingredient_price_id).first()
+            assert first_price is not None
+            original_count = session.query(IngredientPrice).count()
+
+            from sqlalchemy.dialects.postgresql import insert as pg_insert
+            stmt = pg_insert(IngredientPrice).values(
+                ingredient_id=first_price.ingredient_id,
+                source=first_price.source,
+                amount=first_price.amount,
+                unit=first_price.unit,
+                price=Decimal("999.99"),
+                price_date=first_price.price_date,
+                is_active=True,
+                source_note="Upsert test note",
+            ).on_conflict_do_update(
+                index_elements=["ingredient_id", "source", "amount", "unit"],
+                set_={
+                    "price": Decimal("999.99"),
+                    "source_note": "Upsert test note",
+                },
+            )
+            session.execute(stmt)
+            session.commit()
+
+            assert session.query(IngredientPrice).count() == original_count
+            session.refresh(first_price)
+            assert first_price.price == Decimal("999.99")
+            assert first_price.source_note == "Upsert test note"
+        finally:
+            # Restore baseline test DB catalog state
+            session.execute(
+                text(
+                    "TRUNCATE TABLE ingredient_prices, recipe_videos, recipe_nutrition, "
+                    "substitutes, recipe_ingredients, recipes, ingredient_detection_labels, ingredients "
+                    "RESTART IDENTITY CASCADE"
+                )
+            )
+            session.execute(text("SELECT setval(pg_get_serial_sequence('ingredients', 'ingredient_id'), 2, true)"))
+            session.commit()
+            seed_database(session, DEFAULT_SAMPLE_DATA_DIR, clean=False)
