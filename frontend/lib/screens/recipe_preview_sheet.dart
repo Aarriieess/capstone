@@ -699,7 +699,11 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
           style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold, color: Colors.green.shade800),
         ),
         const SizedBox(height: 6),
-        ...detail.availableIngredients.map((item) => _buildIngredientRow(item, theme, isAvailable: true)),
+        ...detail.availableIngredients.map(
+          (item) => item.status == 'SUBSTITUTED'
+              ? _buildMissingCoreRow(item, theme)
+              : _buildIngredientRow(item, theme, isAvailable: true),
+        ),
       ],
     );
   }
@@ -765,12 +769,16 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
             children: [
               Expanded(
                 child: Text(
-                  item.name,
+                  item.status == 'SUBSTITUTED' && item.selectedSubstitute != null
+                      ? '${item.selectedSubstitute!.name} (substituting ${item.name})'
+                      : item.name,
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
               Text(
-                item.displayQuantity,
+                item.status == 'SUBSTITUTED' && item.selectedSubstitute != null
+                    ? item.selectedSubstitute!.displayQuantity
+                    : item.displayQuantity,
                 style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.bold),
               ),
             ],
@@ -798,6 +806,7 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
               if (hasSubs)
                 Expanded(
                   child: DropdownButtonFormField<int?>(
+                    key: ValueKey('sub_${item.recipeIngredientId}_$currentChoice'),
                     initialValue: currentChoice,
                     decoration: const InputDecoration(
                       contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),

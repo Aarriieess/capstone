@@ -128,6 +128,48 @@ def test_get_recipe_details_preview_defaults(client):
     assert data["total_dish_cost"] > data["missing_cost"]
 
 
+def test_preview_defaults_missing_ingredient_to_buy_even_when_substitute_in_pantry(client):
+    """Spec C9: Preview defaults each missing ingredient to Buy (status=MISSING) while offering available substitutes."""
+    headers = get_auth_headers(client)
+
+    # User has Chicken(3), Garlic(9), Soy Sauce(20), and Calamansi(22, substitute for Vinegar 21)
+    res = client.get(
+        "/recipes/1?ingredient_ids=3&ingredient_ids=9&ingredient_ids=20&ingredient_ids=22",
+        headers=headers,
+    )
+    assert res.status_code == 200
+    data = res.json()
+
+    # Vinegar must start in missing_core_ingredients with status="MISSING" (Buy by default)
+    missing_vinegar = next(
+        (i for i in data["missing_core_ingredients"] if i["name"] == "Vinegar"),
+        None,
+    )
+    assert missing_vinegar is not None
+    assert missing_vinegar["status"] == "MISSING"
+    assert missing_vinegar["selected_substitute"] is None
+    assert len(missing_vinegar["possible_substitutes"]) == 1
+    assert missing_vinegar["possible_substitutes"][0]["substitute_ingredient_id"] == 22
+    assert missing_vinegar["possible_substitutes"][0]["name"] == "Calamansi"
+
+
+def test_possible_substitutes_excludes_items_not_in_user_pantry(client):
+    """Spec Rule 4: Substitutes count only if the substitute is in the user's confirmed list."""
+    headers = get_auth_headers(client)
+
+    # User has Chicken(3) and Garlic(9), but NOT Calamansi(22)
+    res = client.get("/recipes/1?ingredient_ids=3&ingredient_ids=9", headers=headers)
+    assert res.status_code == 200
+    data = res.json()
+
+    missing_vinegar = next(
+        (i for i in data["missing_core_ingredients"] if i["name"] == "Vinegar"),
+        None,
+    )
+    assert missing_vinegar is not None
+    assert missing_vinegar["possible_substitutes"] == []
+
+
 # ==============================================================================
 # POST /recipes/{id}/adapt - Scaling & Substitution
 # ==============================================================================
@@ -215,6 +257,35 @@ def test_adapt_recipe_user_substitution(client):
     # Because user has Chicken, Garlic, Soy Sauce, and Calamansi, NO core ingredients are missing
     assert len(data["missing_core_ingredients"]) == 0
     assert data["missing_cost"] == 0.0
+
+
+def test_adapt_recipe_rejects_unavailable_or_unsupported_substitution(client):
+    """Substituting with an ingredient not in user's pantry or not a valid substitute returns 400."""
+    headers = get_auth_headers(client)
+
+    # 1. Calamansi (22) is valid for Vinegar (ri=4), but user does NOT have 22 in ingredient_ids
+    res_unavail = client.post(
+        "/recipes/1/adapt",
+        json={
+            "ingredient_ids": [3, 9, 20],
+            "substitutions": {4: 22},
+            "final": False,
+        },
+        headers=headers,
+    )
+    assert res_unavail.status_code == 400
+
+    # 2. Chicken (ri=1) is dish-defining and has no substitutes; trying to substitute it returns 400
+    res_invalid = client.post(
+        "/recipes/1/adapt",
+        json={
+            "ingredient_ids": [3, 4, 9, 20],
+            "substitutions": {1: 4},
+            "final": False,
+        },
+        headers=headers,
+    )
+    assert res_invalid.status_code == 400
 
 
 def test_adapt_recipe_missing_only_non_core_cost_is_zero(client):

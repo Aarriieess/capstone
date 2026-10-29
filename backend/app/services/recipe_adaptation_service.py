@@ -84,6 +84,14 @@ def _categorize_ingredients(
     missing_core_ingredients: list[AdaptedIngredientItem] = []
     missing_optional_ingredients: list[AdaptedIngredientItem] = []
 
+    ri_by_id = {ri.recipe_ingredient_id: ri for ri in recipe_ingredients}
+    for ri_id in subs_map:
+        if ri_id not in ri_by_id:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid recipe_ingredient_id {ri_id} for this recipe.",
+            )
+
     for ri in recipe_ingredients:
         base_qty = float(ri.quantity) if ri.quantity is not None else None
         scaled_qty = round(base_qty * scale_factor, 2) if base_qty is not None else None
@@ -92,39 +100,39 @@ def _categorize_ingredients(
         selected_sub: SubstituteOption | None = None
 
         if chosen_sub_id is not None:
-            for sub in ri.substitutes:
-                if sub.is_active and sub.substitute_ingredient_id == chosen_sub_id:
-                    status = "SUBSTITUTED"
-                    sub_qty = round(float(sub.quantity) * scale_factor, 2) if sub.quantity else None
-                    selected_sub = SubstituteOption(
-                        substitute_ingredient_id=sub.substitute_ingredient_id,
-                        name=sub.substitute_ingredient.name,
-                        quantity=sub_qty,
-                        unit=str(sub.unit.value) if sub.unit else None,
-                    )
-                    break
-            else:
-                status = "MISSING"
+            matched_sub = next(
+                (
+                    sub for sub in ri.substitutes
+                    if sub.is_active
+                    and sub.substitute_ingredient_id == chosen_sub_id
+                    and sub.substitute_ingredient_id in user_available
+                ),
+                None,
+            )
+            if not matched_sub:
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        f"Invalid or unavailable substitute {chosen_sub_id} "
+                        f"for recipe ingredient {ri.recipe_ingredient_id}."
+                    ),
+                )
+            status = "SUBSTITUTED"
+            sub_qty = round(float(matched_sub.quantity) * scale_factor, 2) if matched_sub.quantity else None
+            selected_sub = SubstituteOption(
+                substitute_ingredient_id=matched_sub.substitute_ingredient_id,
+                name=matched_sub.substitute_ingredient.name,
+                quantity=sub_qty,
+                unit=str(matched_sub.unit.value) if matched_sub.unit else None,
+            )
         elif ri.ingredient_id in user_available:
             status = "AVAILABLE"
         else:
-            for sub in ri.substitutes:
-                if sub.is_active and sub.substitute_ingredient_id in user_available:
-                    status = "SUBSTITUTED"
-                    sub_qty = round(float(sub.quantity) * scale_factor, 2) if sub.quantity else None
-                    selected_sub = SubstituteOption(
-                        substitute_ingredient_id=sub.substitute_ingredient_id,
-                        name=sub.substitute_ingredient.name,
-                        quantity=sub_qty,
-                        unit=str(sub.unit.value) if sub.unit else None,
-                    )
-                    break
-            else:
-                status = "MISSING"
+            status = "MISSING"
 
         possible_subs: list[SubstituteOption] = []
         for sub in ri.substitutes:
-            if sub.is_active:
+            if sub.is_active and sub.substitute_ingredient_id in user_available:
                 sub_qty = round(float(sub.quantity) * scale_factor, 2) if sub.quantity else None
                 possible_subs.append(
                     SubstituteOption(
@@ -132,19 +140,19 @@ def _categorize_ingredients(
                         name=sub.substitute_ingredient.name,
                         quantity=sub_qty,
                         unit=str(sub.unit.value) if sub.unit else None,
-            )
-        )
+                    )
+                )
 
         item = AdaptedIngredientItem(
-        recipe_ingredient_id=ri.recipe_ingredient_id,
-        ingredient_id=ri.ingredient_id,
-        name=ri.ingredient.name,
-        quantity=scaled_qty,
-        unit=str(ri.unit.value) if ri.unit else None,
-        is_core_ingredient=ri.is_core_ingredient,
-        status=status,
-        selected_substitute=selected_sub,
-        possible_substitutes=possible_subs,
+            recipe_ingredient_id=ri.recipe_ingredient_id,
+            ingredient_id=ri.ingredient_id,
+            name=ri.ingredient.name,
+            quantity=scaled_qty,
+            unit=str(ri.unit.value) if ri.unit else None,
+            is_core_ingredient=ri.is_core_ingredient,
+            status=status,
+            selected_substitute=selected_sub,
+            possible_substitutes=possible_subs,
         )
 
         if status in ("AVAILABLE", "SUBSTITUTED"):
@@ -153,7 +161,6 @@ def _categorize_ingredients(
             missing_core_ingredients.append(item)
         else:
             missing_optional_ingredients.append(item)
-
 
     return available_ingredients, missing_core_ingredients, missing_optional_ingredients
 
