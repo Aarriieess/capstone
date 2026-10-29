@@ -118,14 +118,38 @@ class _RecipeMatchScreenState extends State<RecipeMatchScreen> {
     }
   }
 
+  List<String> _getDisplayDietaryPatterns(List<String> patterns) {
+    final hasVegan = patterns.any((p) => p.toUpperCase() == 'VEGAN');
+    final hasVegetarian = patterns.any((p) => p.toUpperCase() == 'VEGETARIAN');
+    if (hasVegan && hasVegetarian) {
+      return patterns.where((p) => p.toUpperCase() != 'VEGETARIAN').toList();
+    }
+    return patterns;
+  }
+
   void _showDietaryExplanation(String pattern) {
+    final upper = pattern.toUpperCase();
+    String explanation;
+    if (upper == 'VEGETARIAN') {
+      explanation =
+          'No meat, poultry, fish, or shellfish in the listed ingredients or their substitutes. Check product labels, because brands vary.';
+    } else if (upper == 'VEGAN') {
+      explanation =
+          'No animal products (meat, fish, egg, dairy, honey) in the listed ingredients or their substitutes. Check product labels, because brands vary.';
+    } else if (upper == 'HALAL' || upper == 'HALAL-FRIENDLY') {
+      explanation =
+          'No pork or alcohol in the listed ingredients or their substitutes. This is based on the ingredients only. It is not a halal certification, and meat and other products must be sourced and certified as halal. Check product labels, because brands vary.';
+    } else {
+      explanation =
+          'This recipe satisfies the $pattern dietary pattern based on listed ingredients and their substitutes. Check product labels, because brands vary.';
+    }
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.eco_outlined),
         title: Text(pattern),
-        content: Text(
-          'This recipe satisfies the $pattern dietary pattern because none of its ingredients or chosen substitutes conflict with it.',
-        ),
+        content: Text(explanation),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
@@ -505,7 +529,7 @@ class _RecipeMatchScreenState extends State<RecipeMatchScreen> {
                 spacing: 6,
                 runSpacing: 4,
                 children: [
-                  ...recipe.dietaryPatterns.map((diet) {
+                  ..._getDisplayDietaryPatterns(recipe.dietaryPatterns).map((diet) {
                     return ActionChip(
                       avatar: const Icon(Icons.eco_outlined, size: 12),
                       label: Text(diet),

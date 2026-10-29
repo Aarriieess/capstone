@@ -253,14 +253,38 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
     }
   }
 
+  List<String> _getDisplayDietaryPatterns(List<String> patterns) {
+    final hasVegan = patterns.any((p) => p.toUpperCase() == 'VEGAN');
+    final hasVegetarian = patterns.any((p) => p.toUpperCase() == 'VEGETARIAN');
+    if (hasVegan && hasVegetarian) {
+      return patterns.where((p) => p.toUpperCase() != 'VEGETARIAN').toList();
+    }
+    return patterns;
+  }
+
   void _showDietaryExplanation(String pattern) {
+    final upper = pattern.toUpperCase();
+    String explanation;
+    if (upper == 'VEGETARIAN') {
+      explanation =
+          'No meat, poultry, fish, or shellfish in the listed ingredients or their substitutes. Check product labels, because brands vary.';
+    } else if (upper == 'VEGAN') {
+      explanation =
+          'No animal products (meat, fish, egg, dairy, honey) in the listed ingredients or their substitutes. Check product labels, because brands vary.';
+    } else if (upper == 'HALAL' || upper == 'HALAL-FRIENDLY') {
+      explanation =
+          'No pork or alcohol in the listed ingredients or their substitutes. This is based on the ingredients only. It is not a halal certification, and meat and other products must be sourced and certified as halal. Check product labels, because brands vary.';
+    } else {
+      explanation =
+          'This recipe satisfies the $pattern dietary pattern based on listed ingredients and their substitutes. Check product labels, because brands vary.';
+    }
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.eco_outlined),
         title: Text(pattern),
-        content: Text(
-          'This recipe satisfies the $pattern dietary pattern because none of its ingredients or chosen substitutes contain conflicting food groups.',
-        ),
+        content: Text(explanation),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
@@ -596,7 +620,7 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
           const SizedBox(height: 4),
           Wrap(
             spacing: 6,
-            children: detail.dietaryPatterns.map((pat) {
+            children: _getDisplayDietaryPatterns(detail.dietaryPatterns).map((pat) {
               return ActionChip(
                 avatar: const Icon(Icons.info_outline, size: 14),
                 label: Text(pat),
@@ -642,17 +666,7 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Available Ingredients Group
-        Text(
-          'Available in Pantry (${detail.availableIngredients.length})',
-          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold, color: Colors.green.shade800),
-        ),
-        const SizedBox(height: 6),
-        ...detail.availableIngredients.map((item) => _buildIngredientRow(item, theme, isAvailable: true)),
-
-        const SizedBox(height: 16),
-
-        // Missing Core Ingredients Group (with Buy or Substitute picker)
+        // 1. Missing Core Ingredients Group (with Buy or Substitute picker)
         Text(
           'Missing Core Ingredients (${detail.missingCoreIngredients.length})',
           style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold, color: Colors.orange.shade800),
@@ -668,28 +682,38 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
 
         const SizedBox(height: 16),
 
-        // Missing Optional Ingredients Group
+        // 2. Missing Optional Ingredients Group (Missing Non-Core)
         if (detail.missingOptionalIngredients.isNotEmpty) ...[
           Text(
             'Optional Ingredients (${detail.missingOptionalIngredients.length})',
             style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold, color: theme.colorScheme.outline),
           ),
           const SizedBox(height: 6),
-          ...detail.missingOptionalIngredients.map((item) => _buildIngredientRow(item, theme, isAvailable: false, isOptional: true)),
+          ...detail.missingOptionalIngredients.map((item) => _buildIngredientRow(item, theme, isAvailable: false)),
+          const SizedBox(height: 16),
         ],
+
+        // 3. Available in Pantry Group
+        Text(
+          'Available in Pantry (${detail.availableIngredients.length})',
+          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold, color: Colors.green.shade800),
+        ),
+        const SizedBox(height: 6),
+        ...detail.availableIngredients.map((item) => _buildIngredientRow(item, theme, isAvailable: true)),
       ],
     );
   }
 
-  Widget _buildIngredientRow(AdaptedIngredientItem item, ThemeData theme, {required bool isAvailable, bool isOptional = false}) {
+  Widget _buildIngredientRow(AdaptedIngredientItem item, ThemeData theme, {required bool isAvailable}) {
+    final showOptionalTag = !item.isCoreIngredient;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           Icon(
-            isAvailable ? Icons.check_circle : (isOptional ? Icons.help_outline : Icons.remove_circle_outline),
+            isAvailable ? Icons.check_circle : (showOptionalTag ? Icons.help_outline : Icons.remove_circle_outline),
             size: 16,
-            color: isAvailable ? Colors.green : (isOptional ? theme.colorScheme.outline : Colors.orange),
+            color: isAvailable ? Colors.green : (showOptionalTag ? theme.colorScheme.outline : Colors.orange),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -700,7 +724,7 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
               style: TextStyle(fontWeight: isAvailable ? FontWeight.w500 : FontWeight.normal),
             ),
           ),
-          if (isOptional)
+          if (showOptionalTag)
             Container(
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

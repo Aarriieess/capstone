@@ -304,6 +304,7 @@ class _CookingScreenState extends State<CookingScreen> {
             children: allItems.map((item) {
               final isChecked = _checkedIngredients.contains(item.recipeIngredientId);
               final isSubstituted = item.status == 'SUBSTITUTED' && item.selectedSubstitute != null;
+              final isAvailable = item.status == 'AVAILABLE';
 
               return CheckboxListTile(
                 value: isChecked,
@@ -330,7 +331,60 @@ class _CookingScreenState extends State<CookingScreen> {
                         ),
                       ),
                     ),
-                    if (!item.isCoreIngredient)
+                    const SizedBox(width: 6),
+                    // Status Badge: Available, To Buy, or Substituted
+                    if (isSubstituted)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          'Replaced',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      )
+                    else if (isAvailable)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.green.shade50,
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: Colors.green.shade200),
+                        ),
+                        child: Text(
+                          'In Pantry',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.green.shade800,
+                          ),
+                        ),
+                      )
+                    else
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.amber.shade50,
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: Colors.amber.shade300),
+                        ),
+                        child: Text(
+                          'To Buy',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.amber.shade900,
+                          ),
+                        ),
+                      ),
+                    if (!item.isCoreIngredient) ...[
+                      const SizedBox(width: 4),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
@@ -342,6 +396,7 @@ class _CookingScreenState extends State<CookingScreen> {
                           style: TextStyle(fontSize: 10, color: theme.colorScheme.onSurfaceVariant),
                         ),
                       ),
+                    ],
                   ],
                 ),
                 subtitle: Text(

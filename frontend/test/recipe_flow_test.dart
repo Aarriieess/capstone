@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sakaluto/models/detection.dart';
 import 'package:sakaluto/models/ingredient.dart';
 import 'package:sakaluto/models/recipe_detail.dart';
 import 'package:sakaluto/models/recipe_match.dart';
@@ -333,6 +334,109 @@ void main() {
     expect(find.text('Confirm (1) Ingredients'), findsOneWidget);
     final enabledButton = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Confirm (1) Ingredients'));
     expect(enabledButton.onPressed, isNotNull);
+  });
+
+  testWidgets('ConfirmationScreen displays confidence and Check this badge for low-confidence detections', (tester) async {
+    final detections = [
+      const DetectionItem(
+        label: 'chicken',
+        confidence: 0.925,
+        ingredientId: 3,
+        ingredientName: 'Chicken',
+      ),
+      const DetectionItem(
+        label: 'garlic',
+        confidence: 0.421,
+        ingredientId: 9,
+        ingredientName: 'Garlic',
+      ),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ConfirmationScreen(
+          initialDetections: detections,
+          isManualEntry: false,
+          ingredientsService: FakeIngredientsService(),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    // High confidence item shows percentage
+    expect(find.text('92.5% confidence'), findsOneWidget);
+
+    // Low confidence item shows percentage and Check this badge
+    expect(find.text('42.1% confidence'), findsOneWidget);
+    expect(find.text('Check this'), findsOneWidget);
+  });
+
+  testWidgets('CookingScreen displays In Pantry, To Buy, and Replaced badges', (tester) async {
+    final adaptedRecipe = RecipeDetail(
+      recipeId: 1,
+      name: 'Adobong Manok',
+      baseServings: 4,
+      desiredServings: 4,
+      cookTimeMinutes: 45,
+      difficulty: 'Easy',
+      mealType: 'Dinner',
+      availableIngredients: [
+        const AdaptedIngredientItem(
+          recipeIngredientId: 1,
+          ingredientId: 3,
+          name: 'Chicken',
+          quantity: 1.0,
+          unit: 'KG',
+          isCoreIngredient: true,
+          status: 'AVAILABLE',
+        ),
+      ],
+      missingCoreIngredients: [
+        const AdaptedIngredientItem(
+          recipeIngredientId: 2,
+          ingredientId: 21,
+          name: 'Vinegar',
+          quantity: 60.0,
+          unit: 'ML',
+          isCoreIngredient: true,
+          status: 'MISSING',
+        ),
+        const AdaptedIngredientItem(
+          recipeIngredientId: 3,
+          ingredientId: 20,
+          name: 'Soy Sauce',
+          quantity: 60.0,
+          unit: 'ML',
+          isCoreIngredient: true,
+          status: 'SUBSTITUTED',
+          selectedSubstitute: SubstituteOption(
+            substituteIngredientId: 30,
+            name: 'Tamari',
+            quantity: 60.0,
+            unit: 'ML',
+          ),
+        ),
+      ],
+      missingOptionalIngredients: [],
+      allergens: [],
+      dietaryPatterns: [],
+      nutritionTags: [],
+      instructions: ['Step 1: Cook everything'],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CookingScreen(recipe: adaptedRecipe),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    // Verify distinct status badges
+    expect(find.text('In Pantry'), findsOneWidget);
+    expect(find.text('To Buy'), findsOneWidget);
+    expect(find.text('Replaced'), findsOneWidget);
   });
 }
 

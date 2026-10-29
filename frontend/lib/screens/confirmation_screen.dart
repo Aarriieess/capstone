@@ -25,6 +25,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
   late final IngredientsService _ingredientsService;
   final List<Ingredient> _confirmedIngredients = [];
   final Map<int, int> _detectionCounts = {};
+  final Map<int, double> _detectionConfidences = {};
 
   QuickAddIngredients? _quickAdd;
   bool _isLoadingQuickAdd = false;
@@ -42,6 +43,11 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
       if (item.ingredientId != null) {
         _detectionCounts[item.ingredientId!] =
             (_detectionCounts[item.ingredientId!] ?? 0) + 1;
+
+        final existingConf = _detectionConfidences[item.ingredientId!];
+        if (existingConf == null || item.confidence > existingConf) {
+          _detectionConfidences[item.ingredientId!] = item.confidence;
+        }
 
         if (!_confirmedIngredients.any((i) => i.ingredientId == item.ingredientId)) {
           _confirmedIngredients.add(
@@ -267,37 +273,108 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                       itemBuilder: (context, index) {
                         final item = _confirmedIngredients[index];
                         final count = _detectionCounts[item.ingredientId];
+                        final conf = _detectionConfidences[item.ingredientId];
+                        final isLowConfidence = conf != null && conf < 0.50;
 
                         return Card(
                           elevation: 0,
                           color: theme.colorScheme.surfaceContainerLow,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
-                            side: BorderSide(color: theme.colorScheme.outlineVariant),
+                            side: BorderSide(
+                              color: isLowConfidence
+                                  ? Colors.amber.shade300
+                                  : theme.colorScheme.outlineVariant,
+                            ),
                           ),
                           child: ListTile(
                             leading: CircleAvatar(
-                              backgroundColor: theme.colorScheme.primaryContainer,
+                              backgroundColor: isLowConfidence
+                                  ? Colors.amber.shade100
+                                  : theme.colorScheme.primaryContainer,
                               child: Icon(
-                                Icons.restaurant,
-                                color: theme.colorScheme.onPrimaryContainer,
+                                isLowConfidence
+                                    ? Icons.warning_amber_rounded
+                                    : Icons.restaurant,
+                                color: isLowConfidence
+                                    ? Colors.amber.shade900
+                                    : theme.colorScheme.onPrimaryContainer,
                               ),
                             ),
                             title: Text(
                               item.name,
                               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                             ),
-                            subtitle: Text(
-                              (count != null && count > 1)
-                                  ? 'Detected $count times'
-                                  : (count == 1 ? 'Detected' : 'Added to pantry'),
-                              style: TextStyle(
-                                color: (count != null && count > 1)
-                                    ? theme.colorScheme.primary
-                                    : Colors.green.shade700,
-                                fontWeight: FontWeight.w500,
-                                fontSize: 13,
-                              ),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const SizedBox(height: 2),
+                                if (conf != null) ...[
+                                  Row(
+                                    children: [
+                                      Text(
+                                        '${(conf * 100).toStringAsFixed(1)}% confidence',
+                                        style: TextStyle(
+                                          color: isLowConfidence
+                                              ? Colors.amber.shade900
+                                              : theme.colorScheme.onSurfaceVariant,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                      if (count != null && count > 1) ...[
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          '($count detections)',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: theme.colorScheme.outline,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  if (isLowConfidence) ...[
+                                    const SizedBox(height: 4),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.amber.shade100,
+                                        borderRadius: BorderRadius.circular(4),
+                                        border: Border.all(color: Colors.amber.shade400),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.warning_amber_rounded,
+                                            size: 13,
+                                            color: Colors.amber.shade900,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            'Check this',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.amber.shade900,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ] else ...[
+                                  Text(
+                                    'Added to pantry',
+                                    style: TextStyle(
+                                      color: Colors.green.shade700,
+                                      fontWeight: FontWeight.w500,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
