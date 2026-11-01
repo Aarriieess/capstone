@@ -158,11 +158,13 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) => _AddIngredientSheet(
-        title: 'Add Ingredient',
+        title: 'Add Ingredients',
+        actionLabel: '+ Add',
         ingredientsService: _ingredientsService,
         onIngredientSelected: (ingredient) {
           _addIngredient(ingredient);
@@ -177,11 +179,13 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) => _AddIngredientSheet(
         title: 'Replace "${current.name}"',
+        actionLabel: 'Replace',
         ingredientsService: _ingredientsService,
         onIngredientSelected: (ingredient) {
           _editIngredient(index, ingredient);
@@ -196,11 +200,13 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) => _AddIngredientSheet(
         title: 'Map "${current.label}" to Ingredient',
+        actionLabel: 'Select',
         ingredientsService: _ingredientsService,
         onIngredientSelected: (ingredient) {
           _resolveDetection(index, ingredient);
@@ -236,44 +242,24 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
       appBar: AppBar(
         title: Text(widget.isManualEntry ? 'Enter Ingredients' : 'Confirm Ingredients'),
       ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showAddIngredientModal,
+        tooltip: 'Add Ingredients',
+        backgroundColor: Colors.white,
+        foregroundColor: theme.colorScheme.primary,
+        shape: CircleBorder(
+          side: BorderSide(
+            color: theme.colorScheme.primary,
+            width: 2.0,
+          ),
+        ),
+        elevation: 3,
+        child: const Icon(Icons.add, size: 28),
+      ),
       body: SafeArea(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top action banner
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.isManualEntry ? 'Your Ingredients List' : 'Selected Ingredients',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          widget.isManualEntry
-                              ? 'Tap chips below or search to build your list'
-                              : 'Remove mistakes or edit detected items',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  FilledButton.tonalIcon(
-                    onPressed: _showAddIngredientModal,
-                    icon: const Icon(Icons.search, size: 18),
-                    label: const Text('Search'),
-                  ),
-                ],
-              ),
-            ),
-
             // Quick-Add Chips Section (Spec §4 C4)
             if (_isLoadingQuickAdd)
               const LinearProgressIndicator(minHeight: 2)
@@ -304,6 +290,19 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                 ),
               ),
 
+            // Section Header: DETECTED & ADDED INGREDIENTS (N)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+              child: Text(
+                'DETECTED & ADDED INGREDIENTS (${_confirmedIngredients.length})',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.6,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+
             // Ingredient Items List
             Expanded(
               child: totalItems == 0
@@ -327,7 +326,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Tap the quick-add chips above or tap "Search" to find and add ingredients from the catalog.',
+                              'Tap the quick-add chips above or tap the "+" button to search and add ingredients.',
                               textAlign: TextAlign.center,
                               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                             ),
@@ -336,9 +335,9 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                       ),
                     )
                   : ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
                       itemCount: totalItems,
-                      separatorBuilder: (context, index) => const SizedBox(height: 8),
+                      separatorBuilder: (context, index) => const SizedBox(height: 10),
                       itemBuilder: (context, index) {
                         if (index < _unresolvedDetections.length) {
                           final unresolved = _unresolvedDetections[index];
@@ -415,6 +414,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                             ),
                           ),
                           child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                             leading: CircleAvatar(
                               backgroundColor: isLowConfidence
                                   ? Colors.amber.shade100
@@ -461,8 +461,8 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                                       ],
                                     ],
                                   ),
-                                  if (isLowConfidence) ...[
-                                    const SizedBox(height: 4),
+                                  const SizedBox(height: 3),
+                                  if (isLowConfidence)
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                       decoration: BoxDecoration(
@@ -489,16 +489,46 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                                           ),
                                         ],
                                       ),
+                                    )
+                                  else
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.check, size: 14, color: Colors.green.shade700),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          'Detected',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: Colors.green.shade700,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ],
                                 ] else ...[
                                   Text(
                                     'Added to pantry',
                                     style: TextStyle(
-                                      color: Colors.green.shade700,
-                                      fontWeight: FontWeight.w500,
+                                      color: theme.colorScheme.onSurfaceVariant,
                                       fontSize: 13,
                                     ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.check, size: 14, color: Colors.green.shade700),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'Confirmed',
+                                        style: TextStyle(
+                                          color: Colors.green.shade700,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ],
@@ -526,30 +556,32 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                       },
                     ),
             ),
-
-            // Bottom Confirmation Action Button
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    offset: const Offset(0, -2),
-                    blurRadius: 8,
-                  ),
-                ],
-              ),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: canConfirm ? _finalizeConfirmation : null,
-                  icon: const Icon(Icons.check),
-                  label: Text('Confirm (${_confirmedIngredients.length}) Ingredients'),
-                ),
-              ),
-            ),
           ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.05),
+                offset: const Offset(0, -2),
+                blurRadius: 8,
+              ),
+            ],
+          ),
+          child: SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: FilledButton.icon(
+              onPressed: canConfirm ? _finalizeConfirmation : null,
+              icon: const Icon(Icons.check),
+              label: Text('Confirm (${_confirmedIngredients.length}) Ingredients'),
+            ),
+          ),
         ),
       ),
     );
@@ -560,7 +592,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
 
     return Container(
       color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.25),
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -569,14 +601,15 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
-                'Quick Add Non-Detectable Staples:',
-                style: theme.textTheme.bodySmall?.copyWith(
+                'QUICK ADD NON-DETECTABLE STAPLES',
+                style: theme.textTheme.labelSmall?.copyWith(
                   fontWeight: FontWeight.bold,
+                  letterSpacing: 0.5,
                   color: theme.colorScheme.primary,
                 ),
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -599,7 +632,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                 }).toList(),
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
           ],
 
           // Row 2: Basics (Salt, Pepper, Cooking Oil, Water)
@@ -607,14 +640,15 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
-                'Pantry Basics:',
-                style: theme.textTheme.bodySmall?.copyWith(
+                'PANTRY BASICS',
+                style: theme.textTheme.labelSmall?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.outline,
+                  letterSpacing: 0.5,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -641,18 +675,19 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
 
           // Row 3: Detectable Items (for manual entry path)
           if (quick.detectable.isNotEmpty) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
-                'Common Ingredients:',
-                style: theme.textTheme.bodySmall?.copyWith(
+                'COMMON INGREDIENTS',
+                style: theme.textTheme.labelSmall?.copyWith(
                   fontWeight: FontWeight.bold,
+                  letterSpacing: 0.5,
                   color: Colors.green.shade800,
                 ),
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -684,11 +719,13 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
 
 class _AddIngredientSheet extends StatefulWidget {
   final String title;
+  final String actionLabel;
   final IngredientsService ingredientsService;
   final ValueChanged<Ingredient> onIngredientSelected;
 
   const _AddIngredientSheet({
-    this.title = 'Add Ingredient',
+    this.title = 'Add Ingredients',
+    this.actionLabel = '+ Add',
     required this.ingredientsService,
     required this.onIngredientSelected,
   });
@@ -762,13 +799,17 @@ class _AddIngredientSheetState extends State<_AddIngredientSheet> {
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
-      child: SizedBox(
-        height: 500,
+      child: Container(
+        height: 480,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -794,7 +835,7 @@ class _AddIngredientSheetState extends State<_AddIngredientSheet> {
                 controller: _searchController,
                 autofocus: true,
                 decoration: InputDecoration(
-                  hintText: 'Search ingredient (e.g. garlic, pork)...',
+                  hintText: 'Search ingredients...',
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
@@ -814,7 +855,20 @@ class _AddIngredientSheetState extends State<_AddIngredientSheet> {
                 onChanged: _onSearchChanged,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                _searchController.text.trim().isEmpty
+                    ? 'Suggested Ingredients'
+                    : 'Matching Ingredients',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
             Expanded(
               child: _buildResultsList(theme),
             ),
@@ -852,13 +906,27 @@ class _AddIngredientSheetState extends State<_AddIngredientSheet> {
       );
     }
 
-    return ListView.builder(
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       itemCount: _results.length,
+      separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (context, index) {
         final item = _results[index];
         return ListTile(
-          leading: const Icon(Icons.add_circle_outline),
-          title: Text(item.name),
+          contentPadding: EdgeInsets.zero,
+          title: Text(
+            '•  ${item.name}',
+            style: const TextStyle(fontWeight: FontWeight.w500),
+          ),
+          trailing: FilledButton.tonal(
+            onPressed: () => widget.onIngredientSelected(item),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(64, 34),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              visualDensity: VisualDensity.compact,
+            ),
+            child: Text(widget.actionLabel, style: const TextStyle(fontSize: 13)),
+          ),
           onTap: () => widget.onIngredientSelected(item),
         );
       },

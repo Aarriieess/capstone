@@ -9,6 +9,7 @@ class TokenStorage {
   static const _accessTokenKey = 'access_token';
   static const _refreshTokenKey = 'refresh_token';
   static const _onboardingCompletedKey = 'onboarding_completed';
+  static const _displayNameKey = 'display_name';
 
   Future<void> saveTokens({
     required String accessToken,
@@ -16,6 +17,14 @@ class TokenStorage {
   }) async {
     await _storage.write(key: _accessTokenKey, value: accessToken);
     await _storage.write(key: _refreshTokenKey, value: refreshToken);
+  }
+
+  Future<void> saveDisplayName(String displayName) async {
+    await _storage.write(key: _displayNameKey, value: displayName);
+  }
+
+  Future<String?> getDisplayName() async {
+    return await _storage.read(key: _displayNameKey);
   }
 
   Future<String?> getAccessToken() async {
@@ -42,5 +51,6 @@ class TokenStorage {
     await _storage.delete(key: _accessTokenKey);
     await _storage.delete(key: _refreshTokenKey);
     await _storage.delete(key: _onboardingCompletedKey);
+    await _storage.delete(key: _displayNameKey);
   }
 }

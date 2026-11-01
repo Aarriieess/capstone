@@ -6,7 +6,7 @@ void main() {
   testWidgets('home navigates to app information', (tester) async {
     await tester.pumpWidget(const SakaLutoApp());
 
-    expect(find.text('Welcome to SakaLuto'), findsOneWidget);
+    expect(find.text('Welcome to SangkApp'), findsOneWidget);
     expect(find.text('Scan Ingredients'), findsOneWidget);
 
     await tester.tap(find.text('App Information'));

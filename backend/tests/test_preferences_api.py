@@ -1,8 +1,7 @@
 """Tests for User Preferences API and Foods-to-Avoid Hard Filtering (Checkpoint C6)."""
 
 from uuid import uuid4
-import pytest
-from app.db.session import SessionLocal
+from app.db import session as db_session
 from app.models.ingredients import Ingredient
 from app.models.recipes import Recipe
 
@@ -124,7 +123,7 @@ def test_hard_filter_excludes_allergen_conflict(client):
     # Set PEANUT allergy
     client.put("/me/preferences", json={"allergy": ["PEANUT"]}, headers=headers)
 
-    db = SessionLocal()
+    db = db_session.SessionLocal()
     try:
         # Provide all ingredients for Beef Kare-Kare
         kare_kare = db.query(Recipe).filter(Recipe.name == "Beef Kare-Kare").first()
@@ -148,7 +147,7 @@ def test_hard_filter_requires_dietary_pattern(client):
     # Set VEGETARIAN pattern
     client.put("/me/preferences", json={"dietary_pattern": ["VEGETARIAN"]}, headers=headers)
 
-    db = SessionLocal()
+    db = db_session.SessionLocal()
     try:
         # Provide ingredients that cover Adobong Manok (Chicken, Garlic, Soy Sauce, Vinegar)
         # and Adobong Kangkong (Kangkong, Garlic, Soy Sauce, Vinegar)

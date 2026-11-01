@@ -46,6 +46,38 @@ def test_match_recipes_negative_budget_rejected(client):
     assert response.status_code == 422
 
 
+def test_match_recipes_zero_budget_rejected(client):
+    """Spec §3.7: Zero budget must be rejected with 422 Unprocessable Entity (budget must be gt=0)."""
+    headers = get_auth_headers(client)
+    # Test float zero
+    res_float = client.post("/recipes/match", json={"ingredient_ids": [3], "budget": 0.0}, headers=headers)
+    assert res_float.status_code == 422
+
+    # Test int zero
+    res_int = client.post("/recipes/match", json={"ingredient_ids": [3], "budget": 0}, headers=headers)
+    assert res_int.status_code == 422
+
+
+def test_match_recipes_non_numeric_budget_rejected(client):
+    """Non-numeric string budget must be rejected with 422 Unprocessable Entity."""
+    headers = get_auth_headers(client)
+    response = client.post("/recipes/match", json={"ingredient_ids": [3], "budget": "invalid_string"}, headers=headers)
+    assert response.status_code == 422
+
+
+def test_match_recipes_positive_budget_accepted(client):
+    """Spec §3.7: Positive budget is accepted and budget_score is computed for candidates."""
+    headers = get_auth_headers(client)
+    response = client.post("/recipes/match", json={"ingredient_ids": [3, 9], "budget": 250.0}, headers=headers)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total_matches"] > 0
+    # Every returned recipe should include a calculated budget_score (float between 0.0 and 1.0)
+    for recipe in data["recipes"]:
+        assert recipe["budget_score"] is not None
+        assert 0.0 <= recipe["budget_score"] <= 1.0
+
+
 def test_match_recipes_partial_and_missing_detection(client):
     """Providing Chicken (5) and Garlic (8) should match Chicken Adobo and detect missing ingredients."""
     headers = get_auth_headers(client)

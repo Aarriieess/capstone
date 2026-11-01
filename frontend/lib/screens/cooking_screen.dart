@@ -16,19 +16,17 @@ class CookingScreen extends StatefulWidget {
 }
 
 class _CookingScreenState extends State<CookingScreen> {
-  final Set<int> _checkedIngredients = {};
-
   Future<void> _launchVideo(String url) async {
     final uri = Uri.parse(url);
     try {
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Could not open YouTube video.')),
-          );
-        }
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open YouTube video.')),
+        );
       }
     } catch (_) {
       if (mounted) {
@@ -55,7 +53,6 @@ class _CookingScreenState extends State<CookingScreen> {
           FilledButton(
             onPressed: () {
               Navigator.of(ctx).pop();
-              // Pop back to the very first screen (Home)
               Navigator.of(context).popUntil((route) => route.isFirst);
             },
             style: FilledButton.styleFrom(
@@ -81,7 +78,9 @@ class _CookingScreenState extends State<CookingScreen> {
         }
       },
       child: Scaffold(
+        backgroundColor: Colors.white,
         appBar: AppBar(
+          backgroundColor: Colors.white,
           title: Text(recipe.name),
           automaticallyImplyLeading: false,
           actions: [
@@ -96,36 +95,53 @@ class _CookingScreenState extends State<CookingScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              // Header Card
+              // 1. Recipe Overview Section
+              Text(
+                'RECIPE OVERVIEW',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.8,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 8),
               _buildHeaderBanner(theme),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
 
-              // Video Player / Fallback Card
+              // 2. Watch Recipe Video Card
               if (recipe.video != null) ...[
+                Text(
+                  'WATCH RECIPE',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.8,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 8),
                 _buildVideoSection(theme, recipe.video!),
                 const SizedBox(height: 20),
               ],
 
-              // Final Ingredient Checklist
-              _buildIngredientsChecklist(theme),
+              // 3. Static Cookbook Ingredients List
+              _buildStaticIngredientsSection(theme),
               const SizedBox(height: 24),
 
-              // Step-by-Step Cooking Instructions
+              // 4. Step-by-Step Cooking Instructions
               _buildInstructionsSection(theme),
-              const SizedBox(height: 32),
+              const SizedBox(height: 28),
 
-              // Bottom Start Over Action Button
-              Center(
-                child: OutlinedButton.icon(
+              // Bottom Finish Action Button
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton.icon(
                   onPressed: _confirmStartOver,
-                  icon: const Icon(Icons.home_outlined),
+                  icon: const Icon(Icons.check_circle_outline),
                   label: const Text('Finish Cooking & Return Home'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                  ),
                 ),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 24),
             ],
           ),
         ),
@@ -137,7 +153,7 @@ class _CookingScreenState extends State<CookingScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer.withValues(alpha: 0.4),
+        color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: theme.colorScheme.primaryContainer),
       ),
@@ -146,8 +162,8 @@ class _CookingScreenState extends State<CookingScreen> {
           CircleAvatar(
             backgroundColor: theme.colorScheme.primary,
             foregroundColor: theme.colorScheme.onPrimary,
-            radius: 24,
-            child: const Icon(Icons.restaurant, size: 26),
+            radius: 22,
+            child: const Icon(Icons.restaurant, size: 22),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -165,6 +181,7 @@ class _CookingScreenState extends State<CookingScreen> {
                   '${widget.recipe.desiredServings} Servings • ${widget.recipe.cookTimeMinutes} mins • ${widget.recipe.difficulty}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
@@ -178,7 +195,8 @@ class _CookingScreenState extends State<CookingScreen> {
   Widget _buildVideoSection(ThemeData theme, RecipeVideo video) {
     return Card(
       elevation: 0,
-      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+      margin: EdgeInsets.zero,
+      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: theme.colorScheme.outlineVariant),
@@ -193,11 +211,11 @@ class _CookingScreenState extends State<CookingScreen> {
               children: [
                 Image.network(
                   video.thumbnailUrl!,
-                  height: 180,
+                  height: 170,
                   width: double.infinity,
                   fit: BoxFit.cover,
                   errorBuilder: (ctx, err, stack) => Container(
-                    height: 140,
+                    height: 130,
                     color: Colors.black87,
                     child: const Center(
                       child: Icon(Icons.smart_display_outlined, size: 48, color: Colors.white70),
@@ -215,7 +233,7 @@ class _CookingScreenState extends State<CookingScreen> {
                         BoxShadow(color: Colors.black45, blurRadius: 10),
                       ],
                     ),
-                    child: const Icon(Icons.play_arrow, size: 36, color: Colors.white),
+                    child: const Icon(Icons.play_arrow, size: 34, color: Colors.white),
                   ),
                 ),
               ],
@@ -250,6 +268,9 @@ class _CookingScreenState extends State<CookingScreen> {
                 ),
                 const SizedBox(width: 8),
                 FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 36),
+                  ),
                   onPressed: () => _launchVideo(video.videoUrl),
                   icon: const Icon(Icons.open_in_new, size: 16),
                   label: const Text('Watch'),
@@ -262,8 +283,8 @@ class _CookingScreenState extends State<CookingScreen> {
     );
   }
 
-  Widget _buildIngredientsChecklist(ThemeData theme) {
-    final allItems = [
+  Widget _buildStaticIngredientsSection(ThemeData theme) {
+    final allItems = <AdaptedIngredientItem>[
       ...widget.recipe.availableIngredients,
       ...widget.recipe.missingCoreIngredients,
       ...widget.recipe.missingOptionalIngredients,
@@ -272,149 +293,89 @@ class _CookingScreenState extends State<CookingScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Ingredients (${_checkedIngredients.length}/${allItems.length} Ready)',
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            TextButton(
-              onPressed: () {
-                setState(() {
-                  if (_checkedIngredients.length == allItems.length) {
-                    _checkedIngredients.clear();
-                  } else {
-                    _checkedIngredients.addAll(allItems.map((e) => e.recipeIngredientId));
-                  }
-                });
-              },
-              child: Text(_checkedIngredients.length == allItems.length ? 'Uncheck All' : 'Check All'),
-            ),
-          ],
+        Text(
+          'INGREDIENTS',
+          style: theme.textTheme.labelMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.8,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: 8),
-        Card(
-          elevation: 0,
-          shape: RoundedRectangleBorder(
+        Container(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: theme.colorScheme.outlineVariant),
+            border: Border.all(color: theme.colorScheme.outlineVariant),
           ),
           child: Column(
-            children: allItems.map((item) {
-              final isChecked = _checkedIngredients.contains(item.recipeIngredientId);
-              final isSubstituted = item.status == 'SUBSTITUTED' && item.selectedSubstitute != null;
-              final isAvailable = item.status == 'AVAILABLE';
-
-              return CheckboxListTile(
-                value: isChecked,
-                onChanged: (val) {
-                  setState(() {
-                    if (val == true) {
-                      _checkedIngredients.add(item.recipeIngredientId);
-                    } else {
-                      _checkedIngredients.remove(item.recipeIngredientId);
-                    }
-                  });
-                },
-                title: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        isSubstituted
-                            ? '${item.selectedSubstitute!.name} (substituting ${item.name})'
-                            : item.name,
-                        style: TextStyle(
-                          decoration: isChecked ? TextDecoration.lineThrough : null,
-                          color: isChecked ? theme.colorScheme.outline : null,
-                          fontWeight: isSubstituted ? FontWeight.bold : FontWeight.normal,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    // Status Badge: Available, To Buy, or Substituted
-                    if (isSubstituted)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          'Replaced',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                      )
-                    else if (isAvailable)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.green.shade50,
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: Colors.green.shade200),
-                        ),
-                        child: Text(
-                          'In Pantry',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.green.shade800,
-                          ),
-                        ),
-                      )
-                    else
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.amber.shade50,
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: Colors.amber.shade300),
-                        ),
-                        child: Text(
-                          'To Buy',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.amber.shade900,
-                          ),
-                        ),
-                      ),
-                    if (!item.isCoreIngredient) ...[
-                      const SizedBox(width: 4),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          'Optional',
-                          style: TextStyle(fontSize: 10, color: theme.colorScheme.onSurfaceVariant),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                subtitle: Text(
-                  isSubstituted
-                      ? item.selectedSubstitute!.displayQuantity
-                      : item.displayQuantity,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: isChecked ? theme.colorScheme.outline : theme.colorScheme.primary,
-                    fontWeight: FontWeight.w600,
+            children: [
+              for (int i = 0; i < allItems.length; i++) ...[
+                if (i > 0)
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
                   ),
-                ),
-                controlAffinity: ListTileControlAffinity.leading,
-                dense: true,
-              );
-            }).toList(),
+                _buildCookbookIngredientRow(allItems[i], theme),
+              ],
+            ],
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildCookbookIngredientRow(AdaptedIngredientItem item, ThemeData theme) {
+    final isSubstituted = item.status == 'SUBSTITUTED' && item.selectedSubstitute != null;
+    final displayName = isSubstituted
+        ? '${item.selectedSubstitute!.name} (replaces ${item.name})'
+        : item.name;
+    final displayQty = isSubstituted
+        ? item.selectedSubstitute!.displayQuantity
+        : item.displayQuantity;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '•  ',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    displayName,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (displayQty.isNotEmpty) ...[
+            const SizedBox(width: 12),
+            Text(
+              displayQty,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -424,11 +385,27 @@ class _CookingScreenState extends State<CookingScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Cooking Steps (${steps.length})',
-          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'COOKING STEPS',
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.8,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            Text(
+              '${steps.length} STEPS',
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         if (steps.isEmpty)
           Container(
             padding: const EdgeInsets.all(16),
@@ -440,36 +417,32 @@ class _CookingScreenState extends State<CookingScreen> {
           )
         else
           ...List.generate(steps.length, (index) {
-            final stepNumber = index + 1;
+            final stepNumber = (index + 1).toString().padLeft(2, '0');
             final stepText = steps[index];
 
             return Container(
               margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: theme.colorScheme.surface,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: theme.colorScheme.outlineVariant),
               ),
-              child: Row(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CircleAvatar(
-                    radius: 13,
-                    backgroundColor: theme.colorScheme.primary,
-                    foregroundColor: theme.colorScheme.onPrimary,
-                    child: Text(
-                      '$stepNumber',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  Text(
+                    stepNumber,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: theme.colorScheme.primary,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      stepText,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        height: 1.4,
-                      ),
+                  const SizedBox(height: 6),
+                  Text(
+                    stepText,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      height: 1.45,
                     ),
                   ),
                 ],

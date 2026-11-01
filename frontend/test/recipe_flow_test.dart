@@ -93,6 +93,7 @@ void main() {
         unit: 'KG',
         isCoreIngredient: true,
         status: 'AVAILABLE',
+        estimatedCost: 120.0,
       ),
       const AdaptedIngredientItem(
         recipeIngredientId: 2,
@@ -102,6 +103,7 @@ void main() {
         unit: 'G',
         isCoreIngredient: true,
         status: 'AVAILABLE',
+        estimatedCost: 20.0,
       ),
     ],
     missingCoreIngredients: [
@@ -113,6 +115,7 @@ void main() {
         unit: 'ML',
         isCoreIngredient: true,
         status: 'MISSING',
+        estimatedCost: 25.50,
         possibleSubstitutes: [
           SubstituteOption(
             substituteIngredientId: 22,
@@ -132,6 +135,7 @@ void main() {
         unit: 'PIECE',
         isCoreIngredient: false,
         status: 'MISSING',
+        estimatedCost: 19.50,
       ),
     ],
     allergens: ['SOY', 'WHEAT'],
@@ -149,8 +153,8 @@ void main() {
       'Simmer until tender.',
     ],
     video: const RecipeVideo(
-      videoUrl: 'https://www.youtube.com/watch?v=mock',
-      youtubeVideoId: 'mock123',
+      videoUrl: 'https://www.youtube.com/watch?v=mtyULaM6RfQ',
+      youtubeVideoId: 'mtyULaM6RfQ',
       channelName: 'Panlasang Pinoy',
       videoTitle: 'How to Cook Chicken Adobo',
       thumbnailUrl: null,
@@ -197,7 +201,7 @@ void main() {
     expect(find.text('Enter your budget (e.g. 150)'), findsOneWidget);
   });
 
-  testWidgets('RecipePreviewSheet displays servings stepper, costs, nutrition, and ingredients', (tester) async {
+  testWidgets('RecipePreviewSheet displays servings stepper, costs, nutrition, and unified interactive ingredients', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
@@ -224,31 +228,42 @@ void main() {
     // Header & Servings
     expect(find.text('Adobong Manok'), findsOneWidget);
     expect(find.text('Classic savory and tangy chicken adobo'), findsOneWidget);
-    expect(find.text('Servings'), findsOneWidget);
-    expect(find.text('Base: 4 servings'), findsOneWidget);
+    expect(find.text('Servings (Base: 4)'), findsOneWidget);
 
-    // Costs
-    expect(find.text('Missing Core Cost'), findsOneWidget);
-    expect(find.text('₱25.50'), findsOneWidget);
+    // Costs & Matched count
+    expect(find.text('Still to Buy'), findsOneWidget);
+    expect(find.text('₱25.50'), findsWidgets);
     expect(find.text('Total Dish Cost'), findsOneWidget);
     expect(find.text('₱185.00'), findsOneWidget);
+    expect(find.text('Matched'), findsOneWidget);
+    expect(find.text('2 / 3'), findsOneWidget);
 
     // Nutrition macros
     expect(find.text('320 kcal'), findsOneWidget);
     expect(find.text('28.0g'), findsOneWidget); // Protein
 
-    // Available, missing core, and optional groups
-    expect(find.text('Available in Pantry (2)'), findsOneWidget);
-    expect(find.text('Missing Core Ingredients (1)'), findsOneWidget);
-    expect(find.text('Optional Ingredients (1)'), findsOneWidget);
+    // Unified ingredients card & substitute options
+    expect(find.text('INGREDIENTS'), findsOneWidget);
+    expect(find.text('Check off what you already have'), findsOneWidget);
+    expect(find.text('Have it'), findsNWidgets(2));
     expect(find.text('Vinegar'), findsOneWidget);
     expect(find.text('Buy'), findsOneWidget);
+    expect(find.text('Use Instead'), findsOneWidget);
+    expect(find.text('Optional'), findsOneWidget);
+
+    // Toggling the Vinegar checkbox deducts its price from Still to Buy in real time
+    final checkboxes = find.byType(Checkbox);
+    expect(checkboxes, findsNWidgets(4));
+    await tester.tap(checkboxes.at(2)); // Vinegar checkbox
+    await tester.pumpAndSettle();
+    expect(find.text('₱0.00'), findsOneWidget);
+    expect(find.text('3 / 3'), findsOneWidget);
 
     // Let's cook button
     expect(find.text("Let's Cook"), findsOneWidget);
   });
 
-  testWidgets('CookingScreen displays instructions, checklist, video watch button, and start over', (tester) async {
+  testWidgets('CookingScreen displays instructions, static ingredients list, video watch button, and start over', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
@@ -264,26 +279,35 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify header and servings
+    expect(find.text('RECIPE OVERVIEW'), findsOneWidget);
     expect(find.text('Adobong Manok'), findsWidgets);
     expect(find.text('4 Servings • 45 mins • Easy'), findsOneWidget);
 
     // Verify video info
+    expect(find.text('WATCH RECIPE'), findsOneWidget);
     expect(find.text('How to Cook Chicken Adobo'), findsOneWidget);
     expect(find.text('Panlasang Pinoy'), findsOneWidget);
     expect(find.text('Watch'), findsOneWidget);
 
-    // Verify ingredients checklist
+    // Verify static ingredients list
+    expect(find.text('INGREDIENTS'), findsOneWidget);
     expect(find.text('Chicken'), findsOneWidget);
     expect(find.text('Garlic'), findsOneWidget);
     expect(find.text('Vinegar'), findsOneWidget);
 
     // Verify instructions steps
+    expect(find.text('COOKING STEPS'), findsOneWidget);
+    expect(find.text('3 STEPS'), findsOneWidget);
+    expect(find.text('01'), findsOneWidget);
+    expect(find.text('02'), findsOneWidget);
+    expect(find.text('03'), findsOneWidget);
     expect(find.text('Marinate chicken in garlic, soy sauce, and vinegar.'), findsOneWidget);
     expect(find.text('Brown chicken in a hot pan.'), findsOneWidget);
     expect(find.text('Simmer until tender.'), findsOneWidget);
 
-    // Verify Start Over button
+    // Verify Start Over and Finish Cooking buttons
     expect(find.text('Start Over'), findsOneWidget);
+    expect(find.text('Finish Cooking & Return Home'), findsOneWidget);
   });
 
   testWidgets('ConfirmationScreen manual entry displays quick-add chips and disables confirm until item added', (tester) async {
@@ -312,9 +336,10 @@ void main() {
     expect(find.text('No ingredients added yet'), findsOneWidget);
 
     // Verify Quick Add chip categories exist
-    expect(find.text('Pantry Basics:'), findsOneWidget);
-    expect(find.text('Quick Add Non-Detectable Staples:'), findsOneWidget);
-    expect(find.text('Common Ingredients:'), findsOneWidget);
+    expect(find.text('PANTRY BASICS'), findsOneWidget);
+    expect(find.text('QUICK ADD NON-DETECTABLE STAPLES'), findsOneWidget);
+    expect(find.text('COMMON INGREDIENTS'), findsOneWidget);
+    expect(find.text('DETECTED & ADDED INGREDIENTS (0)'), findsOneWidget);
 
     // Verify chips
     expect(find.text('Salt'), findsOneWidget);
@@ -405,7 +430,7 @@ void main() {
       find.text('1 unrecognized detection(s) must be mapped or removed before confirming.'),
       findsOneWidget,
     );
-    expect(find.text('mystery_label'), findsOneWidget);
+    expect(find.text('mystery label'), findsOneWidget);
 
     // Confirm button is disabled while unresolved detection remains
     final confirmFinder = find.widgetWithText(FilledButton, 'Confirm (1) Ingredients');
@@ -416,11 +441,11 @@ void main() {
     await tester.pumpAndSettle();
 
     // Unresolved item removed and Confirm button enabled
-    expect(find.text('mystery_label'), findsNothing);
+    expect(find.text('mystery label'), findsNothing);
     expect(tester.widget<FilledButton>(confirmFinder).onPressed, isNotNull);
   });
 
-  testWidgets('CookingScreen displays In Pantry, To Buy, and Replaced badges', (tester) async {
+  testWidgets('CookingScreen displays static cookbook ingredients without checkboxes or pantry badges', (tester) async {
     final adaptedRecipe = RecipeDetail(
       recipeId: 1,
       name: 'Adobong Manok',
@@ -481,10 +506,67 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    // Verify distinct status badges
-    expect(find.text('In Pantry'), findsOneWidget);
-    expect(find.text('To Buy'), findsOneWidget);
-    expect(find.text('Replaced'), findsOneWidget);
+    // Verify static cookbook rows and substituted name
+    expect(find.text('Chicken'), findsOneWidget);
+    expect(find.text('1 kg'), findsOneWidget);
+    expect(find.text('Vinegar'), findsOneWidget);
+    expect(find.text('Tamari (replaces Soy Sauce)'), findsOneWidget);
+    expect(find.text('60 ml'), findsNWidgets(2));
+
+    // Verify no checkboxes or status badges on CookingScreen
+    expect(find.byType(Checkbox), findsNothing);
+    expect(find.text('In Pantry'), findsNothing);
+    expect(find.text('To Buy'), findsNothing);
+    expect(find.text('Replaced'), findsNothing);
+  });
+
+  testWidgets('Complete flow: RecipeMatchScreen -> RecipePreviewSheet -> Confirm & Cook -> CookingScreen', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final fakeRecipeService = FakeRecipeService(
+      matchResponse: testMatchResponse,
+      recipeDetail: testRecipeDetail,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RecipeMatchScreen(
+          ingredientIds: const [3, 9],
+          confirmedIngredientNames: const ['Chicken', 'Garlic'],
+          recipeService: fakeRecipeService,
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    // Tap on recipe card
+    expect(find.text('Adobong Manok'), findsOneWidget);
+    await tester.tap(find.text('Adobong Manok'));
+    await tester.pumpAndSettle();
+
+    // Verify RecipePreviewSheet is opened
+    expect(find.text("Let's Cook"), findsOneWidget);
+
+    // Tap Let's Cook button
+    await tester.tap(find.text("Let's Cook"));
+    await tester.pumpAndSettle();
+
+    // Verify dialog pops up
+    expect(find.text('Confirm & Cook'), findsOneWidget);
+
+    // Tap Confirm & Cook
+    await tester.tap(find.text('Confirm & Cook'));
+    await tester.pumpAndSettle();
+
+    // Verify CookingScreen is reached and rendered
+    expect(find.byType(CookingScreen), findsOneWidget);
+    expect(find.text('RECIPE OVERVIEW'), findsOneWidget);
+    expect(find.text('INGREDIENTS'), findsOneWidget);
+    expect(find.text('COOKING STEPS'), findsOneWidget);
+    expect(find.text('Finish Cooking & Return Home'), findsOneWidget);
   });
 }
 

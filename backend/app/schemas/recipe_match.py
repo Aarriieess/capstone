@@ -2,7 +2,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class RecipeMatchRequest(BaseModel):
     ingredient_ids: list[int]
-    budget: float | None = Field(default=None, ge=0)
+    budget: float | None = Field(default=None, gt=0)
 
 
 class MatchedSubstituteIngredientItem(BaseModel):

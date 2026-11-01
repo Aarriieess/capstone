@@ -47,6 +47,11 @@ class AuthService {
           ),
         );
 
+    if (response.statusCode == 201) {
+      await _tokenStorage.saveDisplayName(displayName);
+      return;
+    }
+
     if (response.statusCode != 201) {
       dynamic detail;
       String message = 'Registration failed.';
@@ -105,10 +110,12 @@ class AuthService {
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
+      final accessToken = data['access_token'] as String;
       await _tokenStorage.saveTokens(
-        accessToken: data['access_token'],
+        accessToken: accessToken,
         refreshToken: data['refresh_token'],
       );
+      await fetchAndSaveCurrentUser(accessToken: accessToken);
     } else {
       final errorData = jsonDecode(response.body);
       final message = errorData['detail'] ?? 'Login failed.';
@@ -161,4 +168,38 @@ class AuthService {
     }
   }
 
+  Future<String?> fetchAndSaveCurrentUser({String? accessToken}) async {
+    final token = accessToken ?? await _tokenStorage.getAccessToken();
+    if (token == null) return null;
+
+    try {
+      final response = await _client.get(
+        Uri.parse('${ApiConfig.baseUrl}/auth/me'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 5));
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final name = data['display_name'] as String?;
+        if (name != null && name.isNotEmpty) {
+          await _tokenStorage.saveDisplayName(name);
+          return name;
+        }
+      }
+    } catch (_) {
+      // Fallback gracefully on network timeout or connection error
+    }
+    return null;
+  }
+
+  Future<String?> getDisplayName() async {
+    final cached = await _tokenStorage.getDisplayName();
+    if (cached != null && cached.isNotEmpty) {
+      return cached;
+    }
+    return await fetchAndSaveCurrentUser();
+  }
 }

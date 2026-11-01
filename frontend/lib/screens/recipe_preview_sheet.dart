@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../models/recipe_detail.dart';
 import '../services/recipe_service.dart';
-import 'cooking_screen.dart';
 
 class RecipePreviewSheet extends StatefulWidget {
   final int recipeId;
@@ -16,19 +15,19 @@ class RecipePreviewSheet extends StatefulWidget {
     this.recipeService,
   });
 
-  static Future<void> show(
+  static Future<RecipeDetail?> show(
     BuildContext context, {
     required int recipeId,
     required List<int> confirmedIngredientIds,
     RecipeService? recipeService,
   }) {
-    return showModalBottomSheet(
+    return showModalBottomSheet<RecipeDetail>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => FractionallySizedBox(
-        heightFactor: 0.85,
+        heightFactor: 0.88,
         child: RecipePreviewSheet(
           recipeId: recipeId,
           confirmedIngredientIds: confirmedIngredientIds,
@@ -52,11 +51,14 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
   int _currentServings = 4;
   // Map of recipe_ingredient_id -> substitute_ingredient_id (or null if buying)
   final Map<int, int?> _chosenSubstitutions = {};
+  // Set of ingredient_ids checked off as "in pantry" in this preview sheet
+  final Set<int> _checkedIngredientIds = {};
 
   @override
   void initState() {
     super.initState();
     _recipeService = widget.recipeService ?? RecipeService();
+    _checkedIngredientIds.addAll(widget.confirmedIngredientIds);
     _fetchDetails();
   }
 
@@ -69,12 +71,17 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
     try {
       final detail = await _recipeService.getRecipeDetails(
         widget.recipeId,
-        ingredientIds: widget.confirmedIngredientIds,
+        ingredientIds: _checkedIngredientIds.toList(),
       );
       if (mounted) {
         setState(() {
           _detail = detail;
           _currentServings = detail.desiredServings;
+          for (final item in detail.availableIngredients) {
+            if (item.status == 'AVAILABLE') {
+              _checkedIngredientIds.add(item.ingredientId);
+            }
+          }
           _isLoading = false;
         });
       }
@@ -108,7 +115,7 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
     try {
       final updated = await _recipeService.adaptRecipe(
         widget.recipeId,
-        ingredientIds: widget.confirmedIngredientIds,
+        ingredientIds: _checkedIngredientIds.toList(),
         desiredServings: targetServings,
         substitutions: activeSubs,
         finalLetsCook: false,
@@ -132,25 +139,77 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
     }
   }
 
+  List<AdaptedIngredientItem> _getAllIngredients(RecipeDetail detail) {
+    final all = <AdaptedIngredientItem>[
+      ...detail.availableIngredients,
+      ...detail.missingCoreIngredients,
+      ...detail.missingOptionalIngredients,
+    ];
+    all.sort((a, b) {
+      if (a.isCoreIngredient != b.isCoreIngredient) {
+        return a.isCoreIngredient ? -1 : 1;
+      }
+      return a.recipeIngredientId.compareTo(b.recipeIngredientId);
+    });
+    return all;
+  }
+
+  bool _isItemSubstituted(AdaptedIngredientItem item) {
+    return item.status == 'SUBSTITUTED' || _chosenSubstitutions[item.recipeIngredientId] != null;
+  }
+
+  bool _isItemChecked(AdaptedIngredientItem item) {
+    return _checkedIngredientIds.contains(item.ingredientId) || _isItemSubstituted(item);
+  }
+
+  double? _computeRealtimeMissingCost(RecipeDetail detail) {
+    if (detail.missingCost == null) return null;
+    double cost = detail.missingCost!;
+
+    // Deduct any originally missing core ingredient that the user checked off locally
+    for (final item in detail.missingCoreIngredients) {
+      if (_checkedIngredientIds.contains(item.ingredientId) && item.estimatedCost != null) {
+        cost -= item.estimatedCost!;
+      }
+    }
+
+    // Add any originally available core ingredient that the user unchecked locally
+    for (final item in detail.availableIngredients) {
+      if (item.isCoreIngredient &&
+          item.status == 'AVAILABLE' &&
+          !_checkedIngredientIds.contains(item.ingredientId) &&
+          _chosenSubstitutions[item.recipeIngredientId] == null &&
+          item.estimatedCost != null) {
+        cost += item.estimatedCost!;
+      }
+    }
+
+    return cost < 0.0 ? 0.0 : cost;
+  }
+
   Future<void> _onLetsCookPressed() async {
     if (_detail == null) return;
 
-    final itemsToBuy = _detail!.missingCoreIngredients
-        .where((i) => _chosenSubstitutions[i.recipeIngredientId] == null)
+    final allItems = _getAllIngredients(_detail!);
+    final itemsToBuy = allItems
+        .where((i) => i.isCoreIngredient && !_isItemChecked(i))
         .map((i) => i.name)
         .toList();
 
     final substitutedItems = <String>[];
-    _chosenSubstitutions.forEach((riId, subId) {
+    for (final ri in allItems) {
+      final subId = _chosenSubstitutions[ri.recipeIngredientId] ??
+          ri.selectedSubstitute?.substituteIngredientId;
       if (subId != null) {
-        final ri = _detail!.missingCoreIngredients.firstWhere(
-          (i) => i.recipeIngredientId == riId,
-          orElse: () => _detail!.availableIngredients.firstWhere((i) => i.recipeIngredientId == riId),
-        );
-        final subName = ri.possibleSubstitutes.firstWhere((s) => s.substituteIngredientId == subId).name;
-        substitutedItems.add('$subName (replaces ${ri.name})');
+        final subOpt = ri.selectedSubstitute ??
+            ri.possibleSubstitutes
+                .where((s) => s.substituteIngredientId == subId)
+                .firstOrNull;
+        if (subOpt != null) {
+          substitutedItems.add('${subOpt.name} (replaces ${ri.name})');
+        }
       }
-    });
+    }
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -226,22 +285,14 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
 
       final finalRecipe = await _recipeService.adaptRecipe(
         widget.recipeId,
-        ingredientIds: widget.confirmedIngredientIds,
+        ingredientIds: _checkedIngredientIds.toList(),
         desiredServings: _currentServings,
         substitutions: activeSubs,
         finalLetsCook: true,
       );
 
       if (mounted) {
-        // Pop the modal sheet first
-        Navigator.of(context).pop();
-
-        // Push CookingScreen and replace the navigation stack to prevent going back to recommendations
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (ctx) => CookingScreen(recipe: finalRecipe),
-          ),
-        );
+        Navigator.of(context).pop(finalRecipe);
       }
     } catch (e) {
       if (mounted) {
@@ -260,6 +311,18 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
       return patterns.where((p) => p.toUpperCase() != 'VEGETARIAN').toList();
     }
     return patterns;
+  }
+
+  String _formatLabel(String raw) {
+    return raw
+        .split(',')
+        .map((part) {
+          final trimmed = part.trim();
+          if (trimmed.isEmpty) return '';
+          return trimmed[0].toUpperCase() + trimmed.substring(1).toLowerCase();
+        })
+        .where((s) => s.isNotEmpty)
+        .join(', ');
   }
 
   void _showDietaryExplanation(String pattern) {
@@ -352,15 +415,15 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
                             children: [
                               _buildHeader(theme),
                               const SizedBox(height: 16),
-                              _buildServingsStepper(theme),
-                              const SizedBox(height: 16),
                               _buildCostBanner(theme),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 14),
+                              _buildServingsStepper(theme),
+                              const SizedBox(height: 20),
+                              _buildIngredientsList(theme),
+                              const SizedBox(height: 20),
                               _buildNutritionCard(theme),
                               const SizedBox(height: 16),
                               _buildDietaryAndAllergens(theme),
-                              const SizedBox(height: 20),
-                              _buildIngredientsList(theme),
                             ],
                           ),
                           if (_isAdapting)
@@ -383,6 +446,9 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
 
   Widget _buildHeader(ThemeData theme) {
     final detail = _detail!;
+    final formattedMeal = _formatLabel(detail.mealType);
+    final formattedDifficulty = _formatLabel(detail.difficulty);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -418,23 +484,150 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
           ],
         ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
+        Text(
+          '$formattedMeal  •  $formattedDifficulty  •  ${detail.cookTimeMinutes} min',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCostBanner(ThemeData theme) {
+    final detail = _detail!;
+    final realtimeMissing = _computeRealtimeMissingCost(detail);
+    final missingCostStr = realtimeMissing != null
+        ? '₱${realtimeMissing.toStringAsFixed(2)}'
+        : 'Unavailable';
+    final totalCostStr = detail.totalDishCost != null
+        ? '₱${detail.totalDishCost!.toStringAsFixed(2)}'
+        : 'Unavailable';
+
+    final allItems = _getAllIngredients(detail);
+    final coreItems = allItems.where((i) => i.isCoreIngredient).toList();
+    final matchedCoreCount = coreItems.where(_isItemChecked).length;
+    final totalCoreCount = coreItems.length;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primaryContainer.withValues(alpha: 0.25),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: theme.colorScheme.primaryContainer),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Still to Buy',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  missingCostStr,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: realtimeMissing == 0.0
+                        ? Colors.green.shade800
+                        : theme.colorScheme.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(width: 1, height: 32, color: theme.colorScheme.outlineVariant),
+          Expanded(
+            child: Column(
+              children: [
+                Text(
+                  'Total Dish Cost',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  totalCostStr,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(width: 1, height: 32, color: theme.colorScheme.outlineVariant),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  'Matched',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$matchedCoreCount / $totalCoreCount',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: matchedCoreCount == totalCoreCount
+                        ? Colors.green.shade800
+                        : theme.colorScheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildServingsStepper(ThemeData theme) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          'Servings (Base: ${_detail!.baseServings})',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Chip(
-              avatar: const Icon(Icons.timer_outlined, size: 16),
-              label: Text('${detail.cookTimeMinutes} mins'),
-              visualDensity: VisualDensity.compact,
+            _buildSquareStepperButton(
+              icon: Icons.remove,
+              theme: theme,
+              onPressed: _currentServings > 1
+                  ? () => _applyAdaptation(newServings: _currentServings - 1)
+                  : null,
             ),
-            Chip(
-              avatar: const Icon(Icons.speed_outlined, size: 16),
-              label: Text(detail.difficulty),
-              visualDensity: VisualDensity.compact,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Text(
+                '$_currentServings',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
-            Chip(
-              avatar: const Icon(Icons.restaurant_outlined, size: 16),
-              label: Text(detail.mealType),
-              visualDensity: VisualDensity.compact,
+            _buildSquareStepperButton(
+              icon: Icons.add,
+              theme: theme,
+              onPressed: _currentServings < 20
+                  ? () => _applyAdaptation(newServings: _currentServings + 1)
+                  : null,
             ),
           ],
         ),
@@ -442,102 +635,283 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
     );
   }
 
-  Widget _buildServingsStepper(ThemeData theme) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Servings',
-                style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              Text(
-                'Base: ${_detail!.baseServings} servings',
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
-            ],
+  Widget _buildSquareStepperButton({
+    required IconData icon,
+    required ThemeData theme,
+    required VoidCallback? onPressed,
+  }) {
+    final enabled = onPressed != null;
+    return SizedBox(
+      width: 34,
+      height: 34,
+      child: Material(
+        color: enabled
+            ? theme.colorScheme.secondaryContainer
+            : theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onPressed,
+          child: Icon(
+            icon,
+            size: 18,
+            color: enabled
+                ? theme.colorScheme.onSecondaryContainer
+                : theme.colorScheme.outline,
           ),
-          Row(
-            children: [
-              IconButton.filledTonal(
-                icon: const Icon(Icons.remove),
-                onPressed: _currentServings > 1 ? () => _applyAdaptation(newServings: _currentServings - 1) : null,
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  '$_currentServings',
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                ),
-              ),
-              IconButton.filledTonal(
-                icon: const Icon(Icons.add),
-                onPressed: _currentServings < 20 ? () => _applyAdaptation(newServings: _currentServings + 1) : null,
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildCostBanner(ThemeData theme) {
+  Widget _buildIngredientsList(ThemeData theme) {
     final detail = _detail!;
-    final missingCostStr = detail.missingCost != null ? '₱${detail.missingCost!.toStringAsFixed(2)}' : 'Unavailable';
-    final totalCostStr = detail.totalDishCost != null ? '₱${detail.totalDishCost!.toStringAsFixed(2)}' : 'Unavailable';
+    final allItems = _getAllIngredients(detail);
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.colorScheme.primaryContainer),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'INGREDIENTS',
+          style: theme.textTheme.labelMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.8,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Check off what you already have',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: theme.colorScheme.outlineVariant),
+          ),
+          child: Column(
+            children: [
+              for (int i = 0; i < allItems.length; i++) ...[
+                if (i > 0)
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+                  ),
+                _buildUnifiedIngredientRow(allItems[i], theme),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildUnifiedIngredientRow(AdaptedIngredientItem item, ThemeData theme) {
+    final isSubstituted = _isItemSubstituted(item);
+    final isChecked = _isItemChecked(item);
+    final currentChoice = _chosenSubstitutions[item.recipeIngredientId];
+    final hasSubs = item.possibleSubstitutes.isNotEmpty;
+
+    final SubstituteOption? activeSub = item.selectedSubstitute ??
+        (currentChoice != null
+            ? item.possibleSubstitutes
+                .where((s) => s.substituteIngredientId == currentChoice)
+                .firstOrNull
+            : null);
+
+    // Determine right-hand status text/price
+    Widget trailingWidget;
+    if (isSubstituted && activeSub != null) {
+      trailingWidget = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: Colors.green.shade50,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: Colors.green.shade300),
+        ),
+        child: Text(
+          'Replaced',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: Colors.green.shade800,
+          ),
+        ),
+      );
+    } else if (isChecked) {
+      trailingWidget = Text(
+        'Have it',
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: Colors.green.shade800,
+        ),
+      );
+    } else if (!item.isCoreIngredient) {
+      trailingWidget = Text(
+        'Optional',
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: theme.colorScheme.outline,
+        ),
+      );
+    } else {
+      final priceStr = item.estimatedCost != null
+          ? '₱${item.estimatedCost!.toStringAsFixed(2)}'
+          : 'To Buy';
+      trailingWidget = Text(
+        priceStr,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.bold,
+          color: theme.colorScheme.onSurface,
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                'Missing Core Cost',
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                missingCostStr,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: detail.missingCost == 0.0 ? Colors.green.shade800 : theme.colorScheme.primary,
+              SizedBox(
+                width: 28,
+                height: 28,
+                child: Checkbox(
+                  value: isChecked,
+                  activeColor: Colors.green.shade700,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.compact,
+                  onChanged: (val) {
+                    setState(() {
+                      if (val == true) {
+                        _checkedIngredientIds.add(item.ingredientId);
+                        if (_chosenSubstitutions[item.recipeIngredientId] != null) {
+                          _chosenSubstitutions[item.recipeIngredientId] = null;
+                          _applyAdaptation();
+                        }
+                      } else {
+                        _checkedIngredientIds.remove(item.ingredientId);
+                        if (_chosenSubstitutions[item.recipeIngredientId] != null ||
+                            item.status == 'SUBSTITUTED') {
+                          _chosenSubstitutions[item.recipeIngredientId] = null;
+                          _applyAdaptation();
+                        }
+                      }
+                    });
+                  },
                 ),
               ),
-            ],
-          ),
-          Container(width: 1, height: 32, color: theme.colorScheme.outlineVariant),
-          Column(
-            children: [
-              Text(
-                'Total Dish Cost',
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                totalCostStr,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.onSurface,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isSubstituted && activeSub != null
+                          ? '${activeSub.name} (for ${item.name})'
+                          : item.name,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: isChecked
+                            ? Colors.green.shade800
+                            : theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      isSubstituted && activeSub != null
+                          ? activeSub.displayQuantity
+                          : item.displayQuantity,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
+              const SizedBox(width: 8),
+              trailingWidget,
             ],
           ),
+
+          // If core item has substitutes and user hasn't checked the original ingredient in pantry
+          if (item.isCoreIngredient &&
+              hasSubs &&
+              !_checkedIngredientIds.contains(item.ingredientId)) ...[
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.only(left: 38),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Alternative: ${item.possibleSubstitutes.map((s) => s.displayQuantity.isNotEmpty ? '${s.name} (${s.displayQuantity})' : s.name).join(', ')}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Buy'),
+                        selected: currentChoice == null && item.status != 'SUBSTITUTED',
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (selected) {
+                          if (selected) {
+                            setState(() {
+                              _chosenSubstitutions[item.recipeIngredientId] = null;
+                            });
+                            _applyAdaptation();
+                          }
+                        },
+                      ),
+                      ...item.possibleSubstitutes.map((sub) {
+                        final isSelected = currentChoice == sub.substituteIngredientId ||
+                            (currentChoice == null &&
+                                item.status == 'SUBSTITUTED' &&
+                                item.selectedSubstitute?.substituteIngredientId ==
+                                    sub.substituteIngredientId);
+                        final chipLabel = item.possibleSubstitutes.length == 1
+                            ? 'Use Instead'
+                            : 'Use ${sub.name}';
+                        return ChoiceChip(
+                          label: Text(chipLabel),
+                          selected: isSelected,
+                          visualDensity: VisualDensity.compact,
+                          onSelected: (selected) {
+                            if (selected) {
+                              setState(() {
+                                _chosenSubstitutions[item.recipeIngredientId] =
+                                    sub.substituteIngredientId;
+                              });
+                              _applyAdaptation();
+                            }
+                          },
+                        );
+                      }),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -549,7 +923,7 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
       child: Column(
@@ -612,237 +986,55 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
 
   Widget _buildDietaryAndAllergens(ThemeData theme) {
     final detail = _detail!;
+    final patterns = _getDisplayDietaryPatterns(detail.dietaryPatterns);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (detail.dietaryPatterns.isNotEmpty) ...[
-          Text('Dietary Patterns', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 6,
-            children: _getDisplayDietaryPatterns(detail.dietaryPatterns).map((pat) {
-              return ActionChip(
-                avatar: const Icon(Icons.info_outline, size: 14),
-                label: Text(pat),
-                onPressed: () => _showDietaryExplanation(pat),
-                visualDensity: VisualDensity.compact,
-              );
-            }).toList(),
+        if (patterns.isNotEmpty) ...[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                'Dietary: ',
+                style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: patterns.map((pat) {
+                    return ActionChip(
+                      avatar: const Icon(Icons.info_outline, size: 14),
+                      label: Text(pat),
+                      onPressed: () => _showDietaryExplanation(pat),
+                      visualDensity: VisualDensity.compact,
+                    );
+                  }).toList(),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Based on listed ingredients.',
-            style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant, fontStyle: FontStyle.italic),
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
         ],
         if (detail.allergens.isNotEmpty) ...[
           Row(
             children: [
               Icon(Icons.warning_amber_rounded, size: 16, color: theme.colorScheme.error),
               const SizedBox(width: 4),
-              Text(
-                'Allergens Detected: ${detail.allergens.join(", ")}',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.error,
-                ),
-              ),
-            ],
-          ),
-          Text(
-            'Always check commercial product labels for cross-contamination.',
-            style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant, fontStyle: FontStyle.italic),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildIngredientsList(ThemeData theme) {
-    final detail = _detail!;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // 1. Missing Core Ingredients Group (with Buy or Substitute picker)
-        Text(
-          'Missing Core Ingredients (${detail.missingCoreIngredients.length})',
-          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold, color: Colors.orange.shade800),
-        ),
-        const SizedBox(height: 6),
-        if (detail.missingCoreIngredients.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 4),
-            child: Text('All core ingredients available or substituted!'),
-          )
-        else
-          ...detail.missingCoreIngredients.map((item) => _buildMissingCoreRow(item, theme)),
-
-        const SizedBox(height: 16),
-
-        // 2. Missing Optional Ingredients Group (Missing Non-Core)
-        if (detail.missingOptionalIngredients.isNotEmpty) ...[
-          Text(
-            'Optional Ingredients (${detail.missingOptionalIngredients.length})',
-            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold, color: theme.colorScheme.outline),
-          ),
-          const SizedBox(height: 6),
-          ...detail.missingOptionalIngredients.map((item) => _buildIngredientRow(item, theme, isAvailable: false)),
-          const SizedBox(height: 16),
-        ],
-
-        // 3. Available in Pantry Group
-        Text(
-          'Available in Pantry (${detail.availableIngredients.length})',
-          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold, color: Colors.green.shade800),
-        ),
-        const SizedBox(height: 6),
-        ...detail.availableIngredients.map(
-          (item) => item.status == 'SUBSTITUTED'
-              ? _buildMissingCoreRow(item, theme)
-              : _buildIngredientRow(item, theme, isAvailable: true),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildIngredientRow(AdaptedIngredientItem item, ThemeData theme, {required bool isAvailable}) {
-    final showOptionalTag = !item.isCoreIngredient;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Icon(
-            isAvailable ? Icons.check_circle : (showOptionalTag ? Icons.help_outline : Icons.remove_circle_outline),
-            size: 16,
-            color: isAvailable ? Colors.green : (showOptionalTag ? theme.colorScheme.outline : Colors.orange),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              item.status == 'SUBSTITUTED' && item.selectedSubstitute != null
-                  ? '${item.selectedSubstitute!.name} (substituting ${item.name})'
-                  : item.name,
-              style: TextStyle(fontWeight: isAvailable ? FontWeight.w500 : FontWeight.normal),
-            ),
-          ),
-          if (showOptionalTag)
-            Container(
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text('Optional', style: TextStyle(fontSize: 10, color: theme.colorScheme.onSurfaceVariant)),
-            ),
-          Text(
-            item.status == 'SUBSTITUTED' && item.selectedSubstitute != null
-                ? item.selectedSubstitute!.displayQuantity
-                : item.displayQuantity,
-            style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 13),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMissingCoreRow(AdaptedIngredientItem item, ThemeData theme) {
-    final currentChoice = _chosenSubstitutions[item.recipeIngredientId];
-    final hasSubs = item.possibleSubstitutes.isNotEmpty;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
               Expanded(
                 child: Text(
-                  item.status == 'SUBSTITUTED' && item.selectedSubstitute != null
-                      ? '${item.selectedSubstitute!.name} (substituting ${item.name})'
-                      : item.name,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-              Text(
-                item.status == 'SUBSTITUTED' && item.selectedSubstitute != null
-                    ? item.selectedSubstitute!.displayQuantity
-                    : item.displayQuantity,
-                style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.bold),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              // Buy Option
-              ChoiceChip(
-                label: const Text('Buy'),
-                selected: currentChoice == null,
-                onSelected: (selected) {
-                  if (selected) {
-                    setState(() {
-                      _chosenSubstitutions[item.recipeIngredientId] = null;
-                    });
-                    _applyAdaptation();
-                  }
-                },
-                visualDensity: VisualDensity.compact,
-              ),
-              const SizedBox(width: 8),
-
-              // Substitute Options Dropdown/Chips
-              if (hasSubs)
-                Expanded(
-                  child: DropdownButtonFormField<int?>(
-                    key: ValueKey('sub_${item.recipeIngredientId}_$currentChoice'),
-                    initialValue: currentChoice,
-                    decoration: const InputDecoration(
-                      contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      isDense: true,
-                      border: OutlineInputBorder(),
-                    ),
-                    hint: const Text('Or Substitute with...'),
-                    items: [
-                      const DropdownMenuItem<int?>(
-                        value: null,
-                        child: Text('Buy Original'),
-                      ),
-                      ...item.possibleSubstitutes.map((sub) {
-                        return DropdownMenuItem<int?>(
-                          value: sub.substituteIngredientId,
-                          child: Text('${sub.name} (${sub.displayQuantity})'),
-                        );
-                      }),
-                    ],
-                    onChanged: (val) {
-                      setState(() {
-                        _chosenSubstitutions[item.recipeIngredientId] = val;
-                      });
-                      _applyAdaptation();
-                    },
+                  'Allergens: ${detail.allergens.join(", ")}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.error,
                   ),
-                )
-              else
-                Text(
-                  'No substitutes available',
-                  style: TextStyle(fontSize: 11, color: theme.colorScheme.outline, fontStyle: FontStyle.italic),
                 ),
+              ),
             ],
           ),
         ],
-      ),
+      ],
     );
   }
 

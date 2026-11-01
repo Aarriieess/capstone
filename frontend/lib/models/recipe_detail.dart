@@ -25,7 +25,7 @@ class SubstituteOption {
     final qtyStr = quantity! % 1 == 0
         ? quantity!.toInt().toString()
         : quantity!.toStringAsFixed(1);
-    return unit != null && unit!.isNotEmpty ? '$qtyStr $unit' : qtyStr;
+    return unit != null && unit!.isNotEmpty ? '$qtyStr ${unit!.toLowerCase()}' : qtyStr;
   }
 }
 
@@ -37,6 +37,7 @@ class AdaptedIngredientItem {
   final String? unit;
   final bool isCoreIngredient;
   final String status; // 'AVAILABLE', 'SUBSTITUTED', 'MISSING'
+  final double? estimatedCost;
   final SubstituteOption? selectedSubstitute;
   final List<SubstituteOption> possibleSubstitutes;
 
@@ -48,6 +49,7 @@ class AdaptedIngredientItem {
     this.unit,
     required this.isCoreIngredient,
     required this.status,
+    this.estimatedCost,
     this.selectedSubstitute,
     this.possibleSubstitutes = const [],
   });
@@ -64,6 +66,7 @@ class AdaptedIngredientItem {
       unit: json['unit'] as String?,
       isCoreIngredient: json['is_core_ingredient'] as bool? ?? true,
       status: json['status'] as String? ?? 'AVAILABLE',
+      estimatedCost: (json['estimated_cost'] as num?)?.toDouble(),
       selectedSubstitute: subData != null ? SubstituteOption.fromJson(subData) : null,
       possibleSubstitutes: possList
           .map((item) => SubstituteOption.fromJson(item as Map<String, dynamic>))
@@ -76,7 +79,7 @@ class AdaptedIngredientItem {
     final qtyStr = quantity! % 1 == 0
         ? quantity!.toInt().toString()
         : quantity!.toStringAsFixed(1);
-    return unit != null && unit!.isNotEmpty ? '$qtyStr $unit' : qtyStr;
+    return unit != null && unit!.isNotEmpty ? '$qtyStr ${unit!.toLowerCase()}' : qtyStr;
   }
 }
 

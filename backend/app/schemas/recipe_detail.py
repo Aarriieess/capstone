@@ -15,6 +15,7 @@ class AdaptedIngredientItem(BaseModel):
     unit: str | None
     is_core_ingredient: bool
     status: str
+    estimated_cost: float | None = None
     selected_substitute: SubstituteOption | None = None
     possible_substitutes: list[SubstituteOption] = []
 

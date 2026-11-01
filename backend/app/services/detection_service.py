@@ -8,7 +8,7 @@ from ultralytics import YOLO
 from app.models.ingredient_detection_labels import IngredientDetectionLabel
 from app.schemas.detection import DetectionResponse, DetectionItemResponse
 
-MODEL_PATH = Path(__file__).resolve().parent.parent / "ml" / "best.pt"
+MODEL_PATH = Path(__file__).resolve().parent.parent / "ml" / "best-2.pt"
 _model = None
 
 def get_model() -> YOLO:

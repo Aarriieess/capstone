@@ -160,7 +160,7 @@ class RecipeMatchItem {
   String get formattedCost {
     if (missingCoreCost == null) return 'Cost: Unavailable';
     if (missingCoreCost == 0.0) return 'All core ingredients in pantry';
-    return 'Est. missing cost: ₱${missingCoreCost!.toStringAsFixed(2)}';
+    return 'Still need to buy: ₱${missingCoreCost!.toStringAsFixed(2)}';
   }
 }
 

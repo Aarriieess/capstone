@@ -143,6 +143,9 @@ def _categorize_ingredients(
                     )
                 )
 
+        raw_item_cost = calculate_ingredient_cost(ri.ingredient.prices, scaled_qty, ri.unit)
+        estimated_cost = round(raw_item_cost, 2) if raw_item_cost is not None else None
+
         item = AdaptedIngredientItem(
             recipe_ingredient_id=ri.recipe_ingredient_id,
             ingredient_id=ri.ingredient_id,
@@ -151,6 +154,7 @@ def _categorize_ingredients(
             unit=str(ri.unit.value) if ri.unit else None,
             is_core_ingredient=ri.is_core_ingredient,
             status=status,
+            estimated_cost=estimated_cost,
             selected_substitute=selected_sub,
             possible_substitutes=possible_subs,
         )
