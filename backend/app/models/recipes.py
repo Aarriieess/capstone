@@ -75,6 +75,13 @@ class Recipe(Base):
         server_default="{}",
     )
 
+    is_allergen_verified: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        server_default=text("true"),
+        nullable=False,
+    )
+
     is_active: Mapped[bool] = mapped_column(
         Boolean,
         default=True,

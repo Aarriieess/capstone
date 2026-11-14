@@ -18,6 +18,7 @@ class Settings:
     jwt_algorithm: str
     access_token_expire_minutes: int
     refresh_token_expire_days: int
+    preferences_encryption_key: str
 
 
 def _derive_test_database_url(database_url: str | None) -> str | None:
@@ -31,8 +32,13 @@ def get_settings() -> Settings:
     database_url = getenv("DATABASE_URL")
     test_database_url = getenv("TEST_DATABASE_URL") or _derive_test_database_url(database_url)
     jwt_secret_key = (getenv("JWT_SECRET_KEY") or "").strip()
+    preferences_encryption_key = (getenv("PREFERENCES_ENCRYPTION_KEY") or "").strip()
+
     if not jwt_secret_key:
         raise RuntimeError("JWT_SECRET_KEY must be set and non-empty.")
+
+    if not preferences_encryption_key:
+        raise RuntimeError("PREFERENCES_ENCRYPTION_KEY must be set and non-empty.")
 
     return Settings(
         database_url=database_url,
@@ -41,4 +47,5 @@ def get_settings() -> Settings:
         jwt_algorithm="HS256",
         access_token_expire_minutes=15,
         refresh_token_expire_days=7,
+        preferences_encryption_key=preferences_encryption_key
     )

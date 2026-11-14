@@ -34,6 +34,7 @@ from app.models.enums import (
     DietFlag,
     DietaryPattern,
     Difficulty,
+    IngredientCategory,
     MealType,
     PriceSource,
     RecipeCategory,
@@ -52,6 +53,7 @@ DEFAULT_SAMPLE_DATA_DIR = Path(__file__).resolve().parents[3] / "docs" / "sample
 
 VALID_ALLERGENS = {e.value for e in AllergenType}
 VALID_DIET_FLAGS = {e.value for e in DietFlag}
+VALID_INGREDIENT_CATEGORIES = {e.value for e in IngredientCategory}
 VALID_UNITS = {e.value for e in Unit}
 VALID_PRICE_SOURCES = {e.value for e in PriceSource}
 VALID_MEAL_TYPES = {e.value for e in MealType}
@@ -133,6 +135,12 @@ def validate_datasets(data_dir: Path) -> dict[str, list[dict[str, str]]]:
         for d in parse_pipe(diet_raw):
             if d not in VALID_DIET_FLAGS:
                 add_err("ingredients.csv", i, f"unknown diet flag '{d}' in '{name}'")
+        cat_raw = r.get("category", "").strip()
+        if cat_raw and cat_raw not in VALID_INGREDIENT_CATEGORIES:
+            add_err("ingredients.csv", i, f"unknown ingredient category '{cat_raw}' in '{name}'")
+        verified_raw = r.get("is_allergen_verified", "").strip().lower()
+        if verified_raw and verified_raw not in {"true", "false"}:
+            add_err("ingredients.csv", i, f"is_allergen_verified must be 'true' or 'false' in '{name}'")
         ing_map[k] = r
 
     ing_names_list = [r["name"] for r in datasets["ingredients"]]
@@ -388,15 +396,17 @@ def derive_recipe_tags(
     recipe_name: str,
     recipe_ingredients: list[dict[str, str]],
     substitutes: list[dict[str, str]],
-    ingredient_tags_map: dict[str, tuple[list[str], list[str]]],
-) -> tuple[list[AllergenType], list[DietaryPattern]]:
-    """Derive a recipe's allergen and dietary pattern arrays.
+    ingredient_tags_map: dict[str, tuple[list[str], list[str], bool]],
+) -> tuple[list[AllergenType], list[DietaryPattern], bool]:
+    """Derive a recipe's allergen, dietary pattern arrays, and verification flag.
 
     Allergens: Union of all base ingredients and substitutes.
     Dietary Patterns:
       - VEGETARIAN: If no ingredient/substitute has MEAT, FISH, or SHELLFISH.
       - VEGAN: If VEGETARIAN and no EGG, DAIRY, or HONEY.
       - HALAL: If no PORK or ALCOHOL.
+      - PESCATARIAN: If no ingredient/substitute has MEAT.
+      - PORK_FREE: If no ingredient/substitute has PORK.
     """
     rk = key(recipe_name)
     used_ing_keys: set[str] = {
@@ -408,11 +418,14 @@ def derive_recipe_tags(
 
     all_allergens: set[str] = set()
     all_diet_flags: set[str] = set()
+    all_verified = True
 
     for ik in used_ing_keys:
-        allergies, flags = ingredient_tags_map[ik]
+        allergies, flags, is_verified = ingredient_tags_map[ik]
         all_allergens.update(allergies)
         all_diet_flags.update(flags)
+        if not is_verified:
+            all_verified = False
 
     derived_patterns: list[DietaryPattern] = []
     if not (all_diet_flags & {"MEAT", "FISH", "SHELLFISH"}):
@@ -423,8 +436,14 @@ def derive_recipe_tags(
     if not (all_diet_flags & {"PORK", "ALCOHOL"}):
         derived_patterns.append(DietaryPattern.HALAL)
 
+    if not (all_diet_flags & {"MEAT"}):
+        derived_patterns.append(DietaryPattern.PESCATARIAN)
+
+    if not (all_diet_flags & {"PORK"}):
+        derived_patterns.append(DietaryPattern.PORK_FREE)
+
     derived_allergens = [AllergenType(a) for a in sorted(all_allergens)]
-    return derived_allergens, derived_patterns
+    return derived_allergens, derived_patterns, all_verified
 
 
 # ---------------------------------------------------------------------------
@@ -454,18 +473,27 @@ def seed_database(db: Session, data_dir: Path = DEFAULT_SAMPLE_DATA_DIR, clean: 
     # 1. Ingredients
     print("Seeding Ingredients...")
     ing_name_to_id: dict[str, int] = {}
-    ing_tags_map: dict[str, tuple[list[str], list[str]]] = {}
+    ing_tags_map: dict[str, tuple[list[str], list[str], bool]] = {}
 
     for row in datasets["ingredients"]:
         name = row["name"].strip()
         allergies = parse_pipe(row.get("allergy"))
         flags = parse_pipe(row.get("diet_flag"))
-        ing_tags_map[key(name)] = (allergies, flags)
+        cat_raw = row.get("category", "").strip()
+        category = IngredientCategory(cat_raw) if cat_raw else IngredientCategory.OTHER
+        source_note = row.get("allergen_source_note", "").strip() or None
+        verified_raw = row.get("is_allergen_verified", "").strip().lower()
+        is_verified = verified_raw != "false"
+
+        ing_tags_map[key(name)] = (allergies, flags, is_verified)
 
         ing_obj = Ingredient(
             name=name,
             is_active=True,
+            category=category,
             allergy=[AllergenType(a) for a in allergies] if allergies else [],
+            allergen_source_note=source_note,
+            is_allergen_verified=is_verified,
             diet_flag=[DietFlag(d) for d in flags] if flags else [],
         )
         db.add(ing_obj)
@@ -495,7 +523,7 @@ def seed_database(db: Session, data_dir: Path = DEFAULT_SAMPLE_DATA_DIR, clean: 
     rec_name_to_id: dict[str, int] = {}
     for row in datasets["recipes"]:
         rname = row["name"].strip()
-        derived_allergens, derived_patterns = derive_recipe_tags(
+        derived_allergens, derived_patterns, is_allergen_verified = derive_recipe_tags(
             recipe_name=rname,
             recipe_ingredients=datasets["recipe_ingredients"],
             substitutes=datasets["substitutes"],
@@ -513,6 +541,7 @@ def seed_database(db: Session, data_dir: Path = DEFAULT_SAMPLE_DATA_DIR, clean: 
             cook_time_minutes=int(row["cook_time_minutes"]),
             dietary_pattern=derived_patterns,
             allergy=derived_allergens,
+            is_allergen_verified=is_allergen_verified,
             is_active=True,
         )
         db.add(rec_obj)

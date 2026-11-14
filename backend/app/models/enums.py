@@ -8,12 +8,17 @@ class AllergenType(StrEnum):
     EGG = "EGG"
     SOY = "SOY"
     WHEAT = "WHEAT"
+    MILK = "MILK"
+    TREE_NUTS = "TREE_NUTS"
+    SESAME = "SESAME"
 
 
 class DietaryPattern(StrEnum):
     VEGETARIAN = "VEGETARIAN"
     VEGAN = "VEGAN"
     HALAL = "HALAL"
+    PESCATARIAN = "PESCATARIAN"
+    PORK_FREE = "PORK_FREE"
 
 
 class NutritionGoal(StrEnum):
@@ -72,3 +77,19 @@ class DietFlag(StrEnum):
     DAIRY = "DAIRY"
     HONEY = "HONEY"
     ALCOHOL = "ALCOHOL"
+
+class IngredientCategory(StrEnum):
+    POULTRY = "POULTRY"
+    PORK = "PORK"
+    BEEF = "BEEF"
+    FISH = "FISH"
+    SHELLFISH = "SHELLFISH"
+    VEGETABLE = "VEGETABLE"
+    FRUIT = "FRUIT"
+    DAIRY_EGG = "DAIRY_EGG"
+    LEGUME_NUT_SEED = "LEGUME_NUT_SEED"
+    NOODLES_GRAIN = "NOODLES_GRAIN"
+    CONDIMENT_SAUCE = "CONDIMENT_SAUCE"
+    SPICE_HERB = "SPICE_HERB"
+    OIL_FAT = "OIL_FAT"
+    OTHER = "OTHER"

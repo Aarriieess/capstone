@@ -1,11 +1,11 @@
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, Boolean, Enum, String, text
+from sqlalchemy import BigInteger, Boolean, Enum, String, Text, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
-from app.models.enums import AllergenType, DietFlag
+from app.models.enums import AllergenType, DietFlag, IngredientCategory 
 
 if TYPE_CHECKING:
     from app.models.ingredient_detection_labels import IngredientDetectionLabel
@@ -36,9 +36,28 @@ class Ingredient(Base):
         nullable=False,
     )
 
+    category: Mapped[IngredientCategory] = mapped_column(
+        Enum(IngredientCategory, name="ingredient_category", create_type=False), 
+        nullable=False, 
+        default=IngredientCategory.OTHER, 
+        server_default=text("'OTHER'")
+    )
+
     allergy: Mapped[list[AllergenType] | None] = mapped_column(
         ARRAY(Enum(AllergenType, name="allergen_type", create_type=False)),
         nullable=True,
+    )
+
+    allergen_source_note: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
+    )
+
+    is_allergen_verified: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        server_default=text("true"),
+        nullable=False
     )
 
     diet_flag: Mapped[list[DietFlag] | None] = mapped_column(

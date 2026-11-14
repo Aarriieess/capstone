@@ -7,7 +7,7 @@ from app.models.recipes import Recipe
 from app.models.recipe_ingredients import RecipeIngredient
 from app.schemas.recipe_match import MatchedSubstituteIngredientItem, MatchedIngredientItem, RecipeMatchedItemResponse, RecipeMatchResponse
 from app.services.nutrition_service import calculate_nutrition_score, get_nutrition_tags
-from app.services.pricing_service import calculate_budget_score, calculate_ingredient_cost, calculate_missing_core_cost
+from app.services.pricing_service import calculate_budget_score, calculate_missing_core_cost
 
 def generate_recommendation_explanation(
     matched_core: int,
@@ -51,10 +51,14 @@ def calculate_recipe_match(
     recipe: Recipe,
     user_available_ingredient_ids: set[int],
     nutrition_goal: NutritionGoal | str | None = None,
-    budget: float | None = None
+    budget: float | None = None,
+    avoided_ingredient_ids: set[int] | None = None,
+    avoided_categories: set[str] | None = None 
 ) -> RecipeMatchedItemResponse | None:
     matched_ingredients: list[MatchedIngredientItem] = []
     missing_ingredients: list[MatchedIngredientItem] = []
+    avoided_ids = avoided_ingredient_ids or set()
+    avoided_cats = avoided_categories or set()
 
     for recipe_ingredient in recipe.recipe_ingredients:
         ingredient_id = recipe_ingredient.ingredient_id 
@@ -64,6 +68,13 @@ def calculate_recipe_match(
             status = "AVAILABLE"
         else:
             for sub in recipe_ingredient.substitutes:
+                sub_ing = sub.substitute_ingredient
+                is_sub_avoided = (
+                    sub.substitute_ingredient_id in avoided_ids
+                    or (sub_ing and sub_ing.category and sub_ing.category.value in avoided_cats)
+                )
+                if is_sub_avoided:
+                    continue
                 if sub.is_active and sub.substitute_ingredient_id in user_available_ingredient_ids:
                     sub_item = MatchedSubstituteIngredientItem(
                         substitute_ingredient_id=sub.substitute_ingredient_id,
@@ -125,7 +136,7 @@ def calculate_recipe_match(
         missing_core_cost
     )
 
-    if len(matched_ingredients) == 0:
+    if matched_core == 0:
         return None
 
     category_val = recipe.category.value if hasattr(recipe.category, "value") else str(recipe.category)
@@ -185,7 +196,8 @@ def find_recipe_matches(
     
     if prefs is not None:
         if prefs.allergy:
-            query = query.filter(not_(Recipe.allergy.overlap(prefs.allergy)))
+            query = query.filter(not_(Recipe.allergy.overlap(prefs.allergy))).filter(
+                Recipe.is_allergen_verified.is_(True))
 
         if prefs.dietary_pattern:
             query = query.filter(Recipe.dietary_pattern.contains(prefs.dietary_pattern))
@@ -194,8 +206,26 @@ def find_recipe_matches(
         
     matched_recipes: list[RecipeMatchedItemResponse] = []
 
+    avoided_ids = set(prefs.avoided_ingredient_ids or []) if prefs else set()
+    avoided_cats = set(prefs.avoided_categories or []) if prefs else set()
+
     for recipe in recipes:
-        match_result = calculate_recipe_match(recipe, available_ids, nutrition_goal, budget)
+        has_avoided = any(
+            ri.ingredient_id in avoided_ids
+            or (ri.ingredient.category and ri.ingredient.category.value in avoided_cats)
+            for ri in recipe.recipe_ingredients
+        )
+        if has_avoided:
+            continue
+
+        match_result = calculate_recipe_match(
+            recipe, 
+            available_ids, 
+            nutrition_goal, 
+            budget, avoided_ids, 
+            avoided_cats
+        )
+
         if match_result:
             matched_recipes.append(match_result)
     

@@ -1,12 +1,12 @@
+from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import UUID as SQLUUID, Enum, ForeignKey
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy import DateTime, ForeignKey, UUID as SQLUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.encryption import EncryptedJSON
 from app.db.base import Base
-from app.models.enums import AllergenType, DietaryPattern, NutritionGoal
 
 if TYPE_CHECKING:
     from app.models.users import User
@@ -21,18 +21,33 @@ class UserPreferences(Base):
         primary_key=True,
     )
 
-    dietary_pattern: Mapped[list[DietaryPattern] | None] = mapped_column(
-        ARRAY(Enum(DietaryPattern, name="dietary_pattern", create_type=False)),
+    dietary_pattern: Mapped[list[str] | None] = mapped_column(
+        EncryptedJSON(),
         nullable=True,
     )
 
-    allergy: Mapped[list[AllergenType] | None] = mapped_column(
-        ARRAY(Enum(AllergenType, name="allergen_type", create_type=False)),
+    allergy: Mapped[list[str] | None] = mapped_column(
+        EncryptedJSON(),
         nullable=True,
     )
 
-    nutrition_goal: Mapped[NutritionGoal | None] = mapped_column(
-        Enum(NutritionGoal, name="nutrition_goal", create_type=False),
+    nutrition_goal: Mapped[str | None] = mapped_column(
+        EncryptedJSON(),
+        nullable=True,
+    )
+
+    avoided_ingredient_ids: Mapped[list[int] | None] = mapped_column(
+        EncryptedJSON(),
+        nullable=True,
+    )
+
+    avoided_categories: Mapped[list[str] | None] = mapped_column(
+        EncryptedJSON(),
+        nullable=True,
+    )
+
+    privacy_consent_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
         nullable=True,
     )
 

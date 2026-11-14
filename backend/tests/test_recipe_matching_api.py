@@ -346,3 +346,87 @@ def test_deterministic_tie_breaking():
     r_id_1 = make_recipe(1)
     r_id_5 = make_recipe(5)
     assert sorted([r_id_5, r_id_1], key=sort_key) == [r_id_1, r_id_5]
+
+
+def test_avoided_ingredient_ids_filters_recipe_and_skips_avoided_substitute(client):
+    """Avoided ingredients exclude recipes using them directly and prevent avoided substitutes from counting."""
+    headers = get_auth_headers(client)
+
+    # 1. Avoiding Chicken (3) excludes Adobong Manok
+    client.put("/me/preferences", json={"avoided_ingredient_ids": [3]}, headers=headers)
+    res_excluded = client.post(
+        "/recipes/match",
+        json={"ingredient_ids": [3, 9, 20, 21]},
+        headers=headers,
+    )
+    assert res_excluded.status_code == 200
+    assert "Adobong Manok" not in [r["name"] for r in res_excluded.json()["recipes"]]
+
+    # 2. Avoiding Calamansi (22, substitute for Vinegar) does NOT exclude Adobong Manok,
+    #    but Calamansi must not be used as a substitute for Vinegar.
+    client.put("/me/preferences", json={"avoided_ingredient_ids": [22]}, headers=headers)
+    res_no_sub = client.post(
+        "/recipes/match",
+        json={"ingredient_ids": [3, 9, 20, 22]},
+        headers=headers,
+    )
+    assert res_no_sub.status_code == 200
+    adobo = next((r for r in res_no_sub.json()["recipes"] if r["name"] == "Adobong Manok"), None)
+    assert adobo is not None
+    assert adobo["matched_core_count"] == 3
+    assert any(i["name"] == "Vinegar" for i in adobo["missing_ingredients"])
+
+
+def test_avoided_categories_filters_matching_recipes(client):
+    """Recipes containing any ingredient in an avoided category must be excluded."""
+    headers = get_auth_headers(client)
+    client.put("/me/preferences", json={"avoided_categories": ["POULTRY"]}, headers=headers)
+
+    from app.db import session as db_session
+    from app.models.ingredients import Ingredient
+
+    db = db_session.SessionLocal()
+    try:
+        ings = db.query(Ingredient).filter(
+            Ingredient.name.in_(["Chicken", "Garlic", "Soy Sauce", "Vinegar", "Kangkong"])
+        ).all()
+        ingredient_ids = [i.ingredient_id for i in ings]
+    finally:
+        db.close()
+
+    res = client.post("/recipes/match", json={"ingredient_ids": ingredient_ids}, headers=headers)
+    assert res.status_code == 200
+    matched_names = [r["name"] for r in res.json()["recipes"]]
+    assert "Adobong Manok" not in matched_names
+    assert "Adobong Kangkong" in matched_names
+
+
+def test_unverified_recipe_excluded_from_match(client):
+    """Recipes with is_allergen_verified=False must be excluded when user has allergy preferences."""
+    from app.db import session as db_session
+    from app.models.recipes import Recipe
+
+    headers = get_auth_headers(client)
+    # Set an allergen that Adobong Manok does not contain (MILK) so exclusion is solely due to unverified status
+    client.put("/me/preferences", json={"allergy": ["MILK"]}, headers=headers)
+
+    db = db_session.SessionLocal()
+    try:
+        adobo = db.query(Recipe).filter(Recipe.name == "Adobong Manok").first()
+        assert adobo is not None
+        adobo.is_allergen_verified = False
+        db.commit()
+
+        res = client.post(
+            "/recipes/match",
+            json={"ingredient_ids": [3, 9, 20, 21]},
+            headers=headers,
+        )
+        assert res.status_code == 200
+        assert "Adobong Manok" not in [r["name"] for r in res.json()["recipes"]]
+    finally:
+        adobo = db.query(Recipe).filter(Recipe.name == "Adobong Manok").first()
+        if adobo is not None:
+            adobo.is_allergen_verified = True
+            db.commit()
+        db.close()

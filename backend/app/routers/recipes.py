@@ -6,7 +6,7 @@ from app.models import User
 from app.schemas.recipe_detail import RecipeAdaptRequest, RecipeDetailResponse
 from app.schemas.recipe_match import RecipeMatchRequest, RecipeMatchResponse
 from app.services.ingredients_service import validate_active_ingredient_ids
-from app.services.recipe_adaptation_service import adapt_recipe, get_recipe_with_details
+from app.services.recipe_adaptation_service import adapt_recipe, get_recipe_with_details, ensure_recipe_safe_for_user
 from app.services.recipe_matching_service import find_recipe_matches
 
 router = APIRouter()
@@ -31,6 +31,8 @@ def get_recipe_details(
 ) -> RecipeDetailResponse:
     validate_active_ingredient_ids(db, ingredient_ids)
     recipe = get_recipe_with_details(db, recipe_id)
+    ensure_recipe_safe_for_user(recipe, current_user.preferences)
+
     return adapt_recipe(
         recipe=recipe,
         confirmed_ingredient_ids=ingredient_ids,
@@ -48,7 +50,8 @@ def adapt_recipe_endpoint(
 ) -> RecipeDetailResponse:
     validate_active_ingredient_ids(db, body.ingredient_ids)
     recipe = get_recipe_with_details(db, recipe_id)
-
+    ensure_recipe_safe_for_user(recipe, current_user.preferences)
+    
     return adapt_recipe(
         recipe=recipe,
         confirmed_ingredient_ids=body.ingredient_ids,

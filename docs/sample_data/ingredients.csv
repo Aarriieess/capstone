@@ -1,32 +1,35 @@
-name,allergy,diet_flag
-Chicken,none,MEAT
-Pork,none,MEAT|PORK
-Beef,none,MEAT
-Shrimp,SHELLFISH,SHELLFISH
-Bangus,FISH,FISH
-Egg,EGG,EGG
-Garlic,none,none
-Onion,none,none
-Tomato,none,none
-Eggplant,none,none
-String Beans,none,none
-Okra,none,none
-Kangkong,none,none
-Carrot,none,none
-Cabbage,none,none
-Radish,none,none
-Long Green Chili,none,none
-Soy Sauce,SOY|WHEAT,none
-Vinegar,none,none
-Calamansi,none,none
-Fish Sauce,FISH,FISH
-Tamarind Mix,none,none
-Bagoong Alamang,SHELLFISH,SHELLFISH
-Peanut Butter,PEANUT,none
-Bihon Noodles,none,none
-Annatto Powder,none,none
-Bay Leaf,none,none
-Black Pepper,none,none
-Salt,none,none
-Cooking Oil,none,none
-Water,none,none
+name,allergy,diet_flag,category,allergen_source_note,is_allergen_verified
+Chicken,none,MEAT,POULTRY,,true
+Pork,none,MEAT|PORK,PORK,,true
+Beef,none,MEAT,BEEF,,true
+Shrimp,SHELLFISH,SHELLFISH,SHELLFISH,Crustacean shellfish (Codex/PH FDA major allergen).,true
+Bangus,FISH,FISH,FISH,Finfish (Codex/PH FDA major allergen).,true
+Egg,EGG,EGG,DAIRY_EGG,Whole egg (Codex/PH FDA major allergen).,true
+Garlic,none,none,SPICE_HERB,,true
+Onion,none,none,SPICE_HERB,,true
+Tomato,none,none,VEGETABLE,,true
+Eggplant,none,none,VEGETABLE,,true
+String Beans,none,none,VEGETABLE,,true
+Okra,none,none,VEGETABLE,,true
+Kangkong,none,none,VEGETABLE,,true
+Carrot,none,none,VEGETABLE,,true
+Cabbage,none,none,VEGETABLE,,true
+Radish,none,none,VEGETABLE,,true
+Long Green Chili,none,none,VEGETABLE,,true
+Soy Sauce,SOY|WHEAT,none,CONDIMENT_SAUCE,Standard PH soy sauce (e.g. Datu Puti / Silver Swan) is brewed with soybeans and wheat.,true
+Vinegar,none,none,CONDIMENT_SAUCE,,true
+Calamansi,none,none,FRUIT,,true
+Fish Sauce,FISH,FISH,CONDIMENT_SAUCE,Fermented fish extract (patis); contains fish.,true
+Tamarind Mix,none,none,CONDIMENT_SAUCE,,true
+Bagoong Alamang,SHELLFISH,SHELLFISH,CONDIMENT_SAUCE,Fermented shrimp paste; contains crustacean shellfish.,true
+Peanut Butter,PEANUT,none,LEGUME_NUT_SEED,Ground roasted peanuts; contains peanut (verify brand for added oils).,true
+Bihon Noodles,none,none,NOODLES_GRAIN,,true
+Annatto Powder,none,none,SPICE_HERB,,true
+Bay Leaf,none,none,SPICE_HERB,,true
+Black Pepper,none,none,SPICE_HERB,,true
+Salt,none,none,SPICE_HERB,,true
+Cooking Oil,none,none,OIL_FAT,,true
+Water,none,none,OTHER,,true
+Butter,MILK,DAIRY,DAIRY_EGG,Dairy milkfat (Codex/PH FDA major allergen).,true
+Cashew Nuts,TREE_NUTS,none,LEGUME_NUT_SEED,Tree nut (Codex/PH FDA major allergen).,true
+Sesame Oil,SESAME,none,OIL_FAT,Pressed sesame seed oil (Codex/PH FDA major allergen).,true

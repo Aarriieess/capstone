@@ -12,6 +12,7 @@ from app.services.pricing_service import calculate_ingredient_cost
 from app.models.recipe_ingredients import RecipeIngredient
 from app.models.ingredients import Ingredient
 from app.models.substitutes import Substitute
+from app.models.user_preferences import UserPreferences
 
 def adapt_recipe(
     recipe: Recipe,
@@ -251,3 +252,39 @@ def get_recipe_with_details(db: Session, recipe_id: int) -> Recipe:
     if not recipe:
         raise HTTPException(status_code=404, detail="Recipe not found")
     return recipe
+
+def ensure_recipe_safe_for_user(recipe: Recipe, prefs: UserPreferences | None) -> None:
+    if prefs is None:
+        return
+
+    if prefs.allergy:
+        recipe_allergens = {a.value if hasattr(a, "value") else str(a) for a in (recipe.allergy or [])}
+        if not recipe.is_allergen_verified or (recipe_allergens & set(prefs.allergy)):
+            raise HTTPException(
+                status_code=403,
+                detail="Recipe conflicts with your allergy preferences.",
+            )
+
+    if prefs.dietary_pattern:
+        recipe_diets = {d.value if hasattr(d, "value") else str(d) for d in (recipe.dietary_pattern or [])}
+        if not set(prefs.dietary_pattern).issubset(recipe_diets):
+            raise HTTPException(
+                status_code=403,
+                detail="Recipe conflicts with your dietary preferences.",
+            )
+
+    avoided_ids = set(prefs.avoided_ingredient_ids or [])
+    avoided_cats = set(prefs.avoided_categories or [])
+    
+    if avoided_ids or avoided_cats:
+        has_avoided = any(
+            ri.ingredient_id in avoided_ids
+            or (ri.ingredient.category and ri.ingredient.category.value in avoided_cats)
+            for ri in recipe.recipe_ingredients
+        )
+        if has_avoided:
+            raise HTTPException(
+                status_code=403,
+                detail="Recipe contains an ingredient or category you avoid.",
+            )
+            

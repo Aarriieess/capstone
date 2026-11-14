@@ -411,3 +411,25 @@ def test_dynamic_allergen_inheritance_from_substitute():
 
     assert "SOY" in allergens
     assert "PEANUT" in allergens
+
+
+def test_get_recipe_detail_returns_403_on_allergen_conflict(client):
+    """GET /recipes/{id} must return 403 when the recipe conflicts with user's allergen preferences."""
+    headers = get_auth_headers(client)
+    client.put("/me/preferences", json={"allergy": ["SOY"]}, headers=headers)
+
+    res = client.get("/recipes/1?ingredient_ids=3&ingredient_ids=9", headers=headers)
+    assert res.status_code == 403
+
+
+def test_adapt_recipe_returns_403_on_avoided_ingredient_conflict(client):
+    """POST /recipes/{id}/adapt must return 403 when the recipe contains a user-avoided ingredient."""
+    headers = get_auth_headers(client)
+    client.put("/me/preferences", json={"avoided_ingredient_ids": [3]}, headers=headers)
+
+    res = client.post(
+        "/recipes/1/adapt",
+        json={"ingredient_ids": [3, 9], "final": False},
+        headers=headers,
+    )
+    assert res.status_code == 403

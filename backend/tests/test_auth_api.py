@@ -230,3 +230,28 @@ def test_login_rate_limiting_returns_429(client):
     finally:
         limiter.reset()
         limiter.enabled = False
+
+
+def test_delete_me_erases_user_and_preferences(client):
+    """DELETE /auth/me must erase the user account and invalidate subsequent /auth/me calls."""
+    email = f"delete_{uuid4().hex[:8]}@example.com"
+    password = "StrongPassword123!"
+    reg = client.post(
+        "/auth/register",
+        json={"email": email, "password": password, "display_name": "Delete User"},
+    )
+    assert reg.status_code == 201
+
+    login = client.post("/auth/login", json={"email": email, "password": password})
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    delete_res = client.delete("/auth/me", headers=headers)
+    assert delete_res.status_code == 204
+
+    me_res = client.get("/auth/me", headers=headers)
+    assert me_res.status_code == 403
+
+    login_after = client.post("/auth/login", json={"email": email, "password": password})
+    assert login_after.status_code == 401

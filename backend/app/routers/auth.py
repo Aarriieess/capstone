@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.schemas.auth import UserRegisterRequest, UserResponse, TokenRefreshRequest
-from app.services.auth_service import register_user, authenticate_user
+from app.services.auth_service import register_user, authenticate_user, delete_user_account
 from app.dependencies import get_current_user
 from app.core.rate_limit import limiter
 
@@ -21,7 +21,10 @@ def register(body: UserRegisterRequest, db: Session = Depends(get_db)):
 
 @router.post("/login", response_model=TokenResponse, status_code=200)
 @limiter.limit("5/minute")
-def login(request: Request, body: UserLoginRequest, db: Session = Depends(get_db)):
+def login(
+    request: Request, 
+    body: UserLoginRequest, 
+    db: Session = Depends(get_db)):
     user = authenticate_user(db, body.email, body.password)
     
     access_token, refresh_token = create_session_tokens(db, user.user_id) 
@@ -34,7 +37,10 @@ def login(request: Request, body: UserLoginRequest, db: Session = Depends(get_db
 
 @router.post("/refresh", response_model=TokenResponse, status_code=200)
 @limiter.limit("10/minute")
-def refresh_token(request: Request,body: TokenRefreshRequest, db: Session = Depends(get_db)):
+def refresh_token(
+    request: Request,
+    body: TokenRefreshRequest, 
+    db: Session = Depends(get_db)):
     new_access_token, new_refresh_token = rotate_refresh_token(db, body.refresh_token)
     
     return TokenResponse(
@@ -52,3 +58,9 @@ def logout(body: TokenRefreshRequest, db: Session = Depends(get_db)):
 @router.get("/me", response_model=UserResponse, status_code=200)
 def get_me(current_user: User = Depends(get_current_user)):
     return current_user
+
+@router.delete("/me", status_code=204)
+def delete_user(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)):
+    delete_user_account(db, current_user)

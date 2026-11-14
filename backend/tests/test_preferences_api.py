@@ -1,6 +1,7 @@
 """Tests for User Preferences API and Foods-to-Avoid Hard Filtering (Checkpoint C6)."""
 
 from uuid import uuid4
+from sqlalchemy import text
 from app.db import session as db_session
 from app.models.ingredients import Ingredient
 from app.models.recipes import Recipe
@@ -166,3 +167,73 @@ def test_hard_filter_requires_dietary_pattern(client):
     assert "Adobong Manok" not in matched_names
     # Vegetarian dishes CAN be matched
     assert "Adobong Kangkong" in matched_names
+
+
+def test_get_preferences_options_returns_catalog(client):
+    """GET /preferences/options returns the structured catalog lists for allergens, diets, categories, and goals."""
+    headers = get_auth_headers(client)
+    res = client.get("/preferences/options", headers=headers)
+    assert res.status_code == 200
+    data = res.json()
+
+    for key in ("allergens", "dietary_patterns", "ingredient_categories", "nutrition_goals"):
+        assert key in data
+        assert isinstance(data[key], list)
+        assert len(data[key]) > 0
+        assert "value" in data[key][0]
+        assert "label" in data[key][0]
+
+
+def test_put_preferences_avoidance_consent_and_encryption(client):
+    """PUT /me/preferences persists avoidance fields, sets privacy_consent_at, and encrypts sensitive columns in DB."""
+    headers = get_auth_headers(client)
+    payload = {
+        "allergy": ["MILK"],
+        "dietary_pattern": ["PESCATARIAN"],
+        "nutrition_goal": "BALANCED",
+        "avoided_ingredient_ids": [3, 3],
+        "avoided_categories": ["PORK"],
+        "privacy_consent": True,
+    }
+    put_res = client.put("/me/preferences", json=payload, headers=headers)
+    assert put_res.status_code == 200
+    body = put_res.json()
+    assert body["allergy"] == ["MILK"]
+    assert body["dietary_pattern"] == ["PESCATARIAN"]
+    assert body["nutrition_goal"] == "BALANCED"
+    assert body["avoided_ingredient_ids"] == [3]
+    assert body["avoided_categories"] == ["PORK"]
+    assert body["privacy_consent_at"] is not None
+
+    get_res = client.get("/me/preferences", headers=headers)
+    assert get_res.status_code == 200
+    assert get_res.json()["allergy"] == ["MILK"]
+
+    # Raw DB columns must hold ciphertext, not plaintext enum strings
+    db = db_session.SessionLocal()
+    try:
+        row = db.execute(
+            text(
+                "SELECT dietary_pattern, allergy, nutrition_goal "
+                "FROM user_preferences WHERE user_id = :uid"
+            ),
+            {"uid": body["user_id"]},
+        ).fetchone()
+        assert row is not None
+        raw_diet, raw_allergy, raw_goal = row
+        assert "PESCATARIAN" not in str(raw_diet)
+        assert "MILK" not in str(raw_allergy)
+        assert "BALANCED" not in str(raw_goal)
+    finally:
+        db.close()
+
+
+def test_put_preferences_rejects_unknown_avoided_ingredient_id(client):
+    """PUT /me/preferences returns 400 when avoided_ingredient_ids contains an unknown ID."""
+    headers = get_auth_headers(client)
+    res = client.put(
+        "/me/preferences",
+        json={"avoided_ingredient_ids": [999999]},
+        headers=headers,
+    )
+    assert res.status_code == 400

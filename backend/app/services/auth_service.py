@@ -133,3 +133,7 @@ def revoke_refresh_token(
     if db_token:
         db_token.is_revoked = True
         db.commit()
+
+def delete_user_account(db: Session, user: User) -> None:
+    db.delete(user)
+    db.commit()
