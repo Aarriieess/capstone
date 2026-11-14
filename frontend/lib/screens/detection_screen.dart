@@ -377,6 +377,7 @@ class _DetectionScreenState extends State<DetectionScreen> {
                   MaterialPageRoute(
                     builder: (context) => ConfirmationScreen(
                       initialDetections: detections,
+                      imageBytes: _imageBytes,
                     ),
                   ),
                 );

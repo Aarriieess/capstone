@@ -13,6 +13,7 @@ def register_user(
     password: str, 
     display_name: str
 ) -> User:
+    email = email.strip().lower()
     existing_user = db.query(User).filter(User.email == email).first()
 
     if existing_user:
@@ -41,6 +42,7 @@ def authenticate_user(
     email: str, 
     password: str
 ) -> User:
+    email = email.strip().lower()
     user = db.query(User).filter(User.email == email).first()
 
     if not user or not verify_password(password, user.password_hash):

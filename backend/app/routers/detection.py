@@ -1,4 +1,4 @@
-from fastapi import UploadFile, File, APIRouter, Depends, HTTPException
+from fastapi import UploadFile, File, APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
@@ -7,6 +7,7 @@ from app.models.users import User
 from app.db.session import get_db
 from app.schemas.detection import DetectionResponse
 from app.services.detection_service import detect_ingredients
+from app.core.rate_limit import limiter
 
 router = APIRouter()
 
@@ -23,8 +24,10 @@ MAX_FILE_SIZE = 10 * 1024 * 1024
 
 
 @router.post("/detect", response_model=DetectionResponse)
+@limiter.limit("15/minute")
 async def detect_image(
-    file: UploadFile = File(...), 
+    request: Request,
+    file: UploadFile = File(...),
     db: Session = Depends(get_db), 
     current_user: User = Depends(get_current_user)
 ) -> DetectionResponse:

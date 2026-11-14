@@ -1,7 +1,5 @@
 from app.models.users import User
-from app.services.auth_service import revoke_refresh_token
-from app.services.auth_service import create_session_tokens
-from app.services.auth_service import rotate_refresh_token
+from app.services.auth_service import revoke_refresh_token, create_session_tokens, rotate_refresh_token
 from app.schemas.auth import TokenResponse
 from app.schemas.auth import UserLoginRequest
 from fastapi import APIRouter, Depends, Request
@@ -15,7 +13,11 @@ from app.core.rate_limit import limiter
 router = APIRouter()
 
 @router.post("/register", response_model=UserResponse, status_code=201)
-def register(body: UserRegisterRequest, db: Session = Depends(get_db)):
+@limiter.limit("5/minute")
+def register(
+    request: Request,
+    body: UserRegisterRequest, 
+    db: Session = Depends(get_db)):
     return register_user(db, body.email, body.password, body.display_name)
 
 

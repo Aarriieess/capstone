@@ -55,10 +55,10 @@ class RecipeDetailResponse(BaseModel):
     is_allergen_verified: bool = True
 
     dietary_patterns: list[str]
-    calories: float
-    protein_g: float
-    fat_g: float
-    carbohydrates_g: float
+    calories: float | None = None
+    protein_g: float | None = None
+    fat_g: float | None = None
+    carbohydrates_g: float | None = None
     nutrition_tags: list[str]
     missing_cost: float | None
     total_dish_cost: float | None

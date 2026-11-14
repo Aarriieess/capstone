@@ -18,6 +18,7 @@ class AuthException implements Exception {
 class AuthService {
   final TokenStorage _tokenStorage;
   final http.Client _client;
+  static Future<bool>? _refreshInFlight;
 
   AuthService({
     TokenStorage? tokenStorage,
@@ -143,7 +144,17 @@ class AuthService {
     await _tokenStorage.clearTokens();
   }
 
-  Future<bool> refreshToken() async {
+  Future<bool> refreshToken() {
+    if (_refreshInFlight != null) {
+      return _refreshInFlight!;
+    }
+    _refreshInFlight = _performRefresh().whenComplete(() {
+      _refreshInFlight = null;
+    });
+    return _refreshInFlight!;
+  }
+
+  Future<bool> _performRefresh() async {
     final refreshToken = await _tokenStorage.getRefreshToken();
     if (refreshToken == null) {
       return false;

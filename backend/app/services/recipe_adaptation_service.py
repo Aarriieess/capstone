@@ -40,10 +40,10 @@ def adapt_recipe(
 
     dietary_patterns = [d.value for d in recipe.dietary_pattern]
 
-    calories = float(recipe.nutrition.calories) if recipe.nutrition else 0.0
-    protein_g = float(recipe.nutrition.protein_g) if recipe.nutrition else 0.0
-    fat_g = float(recipe.nutrition.fat_g) if recipe.nutrition else 0.0
-    carbohydrates_g = float(recipe.nutrition.carbohydrates_g) if recipe.nutrition else 0.0
+    calories = float(recipe.nutrition.calories) if recipe.nutrition else None   
+    protein_g = float(recipe.nutrition.protein_g) if recipe.nutrition else None
+    fat_g = float(recipe.nutrition.fat_g) if recipe.nutrition else None
+    carbohydrates_g = float(recipe.nutrition.carbohydrates_g) if recipe.nutrition else None
     nutrition_tags = get_nutrition_tags(recipe.nutrition)
 
     instructions = recipe.instructions if final else None

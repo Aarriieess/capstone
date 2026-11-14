@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../models/detection.dart';
@@ -8,12 +10,14 @@ import 'recipe_match_screen.dart';
 
 class ConfirmationScreen extends StatefulWidget {
   final List<DetectionItem> initialDetections;
+  final Uint8List? imageBytes;
   final bool isManualEntry;
   final IngredientsService? ingredientsService;
 
   const ConfirmationScreen({
     super.key,
     this.initialDetections = const [],
+    this.imageBytes,
     this.isManualEntry = false,
     this.ingredientsService,
   });
@@ -28,6 +32,9 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
   final List<DetectionItem> _unresolvedDetections = [];
   final Map<int, int> _detectionCounts = {};
   final Map<int, double> _detectionConfidences = {};
+  final Set<int> _verifiedLowConfMeatIds = {};
+  Size? _imageNaturalSize;
+  bool _showScannedPhoto = true;
 
   QuickAddIngredients? _quickAdd;
   bool _isLoadingQuickAdd = false;
@@ -37,7 +44,51 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
     super.initState();
     _ingredientsService = widget.ingredientsService ?? IngredientsService();
     _populateFromDetections();
+    _decodeImageSize();
     _loadQuickAdd();
+  }
+
+  void _decodeImageSize() {
+    final bytes = widget.imageBytes;
+    if (bytes == null) return;
+    ui.decodeImageFromList(bytes, (ui.Image img) {
+      if (mounted) {
+        setState(() {
+          _imageNaturalSize = Size(img.width.toDouble(), img.height.toDouble());
+        });
+      }
+    });
+  }
+
+  static bool _isMeatOrSeafoodName(String name) {
+    final lower = name.toLowerCase();
+    const keywords = [
+      'chicken',
+      'pork',
+      'beef',
+      'meat',
+      'fish',
+      'bangus',
+      'tilapia',
+      'shrimp',
+      'hipon',
+      'crab',
+      'squid',
+      'liver',
+      'hotdog',
+      'tocino',
+      'longganisa',
+      'tuna',
+      'galunggong',
+    ];
+    return keywords.any((k) => lower.contains(k));
+  }
+
+  bool _requiresMeatConfirmation(Ingredient item, double? conf) {
+    return conf != null &&
+        conf < 0.65 &&
+        _isMeatOrSeafoodName(item.name) &&
+        !_verifiedLowConfMeatIds.contains(item.ingredientId);
   }
 
   void _populateFromDetections() {
@@ -236,7 +287,11 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final totalItems = _unresolvedDetections.length + _confirmedIngredients.length;
-    final canConfirm = _confirmedIngredients.isNotEmpty && _unresolvedDetections.isEmpty;
+    final hasUnverifiedMeat = _confirmedIngredients.any(
+      (i) => _requiresMeatConfirmation(i, _detectionConfidences[i.ingredientId]),
+    );
+    final canConfirm =
+        _confirmedIngredients.isNotEmpty && _unresolvedDetections.isEmpty && !hasUnverifiedMeat;
 
     return Scaffold(
       appBar: AppBar(
@@ -260,6 +315,9 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (widget.imageBytes != null)
+              _buildScannedPhotoPreview(theme),
+
             // Quick-Add Chips Section (Spec §4 C4)
             if (_isLoadingQuickAdd)
               const LinearProgressIndicator(minHeight: 2)
@@ -282,6 +340,28 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                         '${_unresolvedDetections.length} unrecognized detection(s) must be mapped or removed before confirming.',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onErrorContainer,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+            if (hasUnverifiedMeat)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                color: Colors.amber.shade100,
+                child: Row(
+                  children: [
+                    Icon(Icons.warning_amber_rounded, size: 18, color: Colors.amber.shade900),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Low-confidence meat detection (<65%). Please confirm or remove it below.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: Colors.amber.shade900,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -400,7 +480,8 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                         final item = _confirmedIngredients[confirmedIndex];
                         final count = _detectionCounts[item.ingredientId];
                         final conf = _detectionConfidences[item.ingredientId];
-                        final isLowConfidence = conf != null && conf < 0.50;
+                        final needsMeatVerify = _requiresMeatConfirmation(item, conf);
+                        final isLowConfidence = (conf != null && conf < 0.50) || needsMeatVerify;
 
                         return Card(
                           elevation: 0,
@@ -462,7 +543,21 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
                                     ],
                                   ),
                                   const SizedBox(height: 3),
-                                  if (isLowConfidence)
+                                  if (needsMeatVerify) ...[
+                                    const SizedBox(height: 6),
+                                    ActionChip(
+                                      avatar: Icon(Icons.verified_outlined, size: 15, color: Colors.amber.shade900),
+                                      label: const Text('Tap to confirm meat'),
+                                      backgroundColor: Colors.amber.shade50,
+                                      side: BorderSide(color: Colors.amber.shade400),
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: () {
+                                        setState(() {
+                                          _verifiedLowConfMeatIds.add(item.ingredientId);
+                                        });
+                                      },
+                                    ),
+                                  ] else if (isLowConfidence)
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                       decoration: BoxDecoration(
@@ -583,6 +678,62 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildScannedPhotoPreview(ThemeData theme) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        children: [
+          InkWell(
+            onTap: () => setState(() => _showScannedPhoto = !_showScannedPhoto),
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                children: [
+                  Icon(Icons.photo_camera_back_outlined, size: 18, color: theme.colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Scanned Photo (${widget.initialDetections.length} boxes)',
+                      style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  Icon(_showScannedPhoto ? Icons.expand_less : Icons.expand_more, size: 20),
+                ],
+              ),
+            ),
+          ),
+          if (_showScannedPhoto)
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(11)),
+              child: SizedBox(
+                height: 180,
+                width: double.infinity,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.memory(widget.imageBytes!, fit: BoxFit.contain),
+                    if (_imageNaturalSize != null)
+                      CustomPaint(
+                        painter: _DetectionBoxPainter(
+                          detections: widget.initialDetections,
+                          imageSize: _imageNaturalSize!,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -931,5 +1082,80 @@ class _AddIngredientSheetState extends State<_AddIngredientSheet> {
         );
       },
     );
+  }
+}
+
+class _DetectionBoxPainter extends CustomPainter {
+  final List<DetectionItem> detections;
+  final Size imageSize;
+
+  _DetectionBoxPainter({
+    required this.detections,
+    required this.imageSize,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (imageSize.width <= 0 || imageSize.height <= 0) return;
+
+    final fitted = applyBoxFit(BoxFit.contain, imageSize, size);
+    final dest = Alignment.center.inscribe(fitted.destination, Offset.zero & size);
+    final scaleX = dest.width / imageSize.width;
+    final scaleY = dest.height / imageSize.height;
+
+    final boxPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0
+      ..color = Colors.greenAccent.shade400;
+
+    final lowConfPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0
+      ..color = Colors.amber.shade400;
+
+    for (final det in detections) {
+      final box = det.box;
+      if (box == null || box.length < 4) continue;
+
+      final rect = Rect.fromLTRB(
+        dest.left + box[0] * scaleX,
+        dest.top + box[1] * scaleY,
+        dest.left + box[2] * scaleX,
+        dest.top + box[3] * scaleY,
+      );
+
+      final isLow = det.confidence < 0.65;
+      canvas.drawRect(rect, isLow ? lowConfPaint : boxPaint);
+
+      final textPainter = TextPainter(
+        text: TextSpan(
+          text: '${det.displayName} ${(det.confidence * 100).toStringAsFixed(0)}%',
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+
+      final bgRect = Rect.fromLTWH(
+        rect.left,
+        (rect.top - textPainter.height - 4).clamp(0.0, size.height - textPainter.height - 4),
+        textPainter.width + 8,
+        textPainter.height + 4,
+      );
+
+      canvas.drawRect(
+        bgRect,
+        Paint()..color = (isLow ? Colors.amber.shade800 : Colors.green.shade700).withValues(alpha: 0.85),
+      );
+      textPainter.paint(canvas, Offset(bgRect.left + 4, bgRect.top + 2));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DetectionBoxPainter oldDelegate) {
+    return oldDelegate.detections != detections || oldDelegate.imageSize != imageSize;
   }
 }
