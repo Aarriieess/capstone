@@ -36,6 +36,8 @@ def adapt_recipe(
     )
 
     allergens = _collect_allergens(recipe, available)
+    allergen_sources = _collect_allergen_sources(recipe, available)
+
     dietary_patterns = [d.value for d in recipe.dietary_pattern]
 
     calories = float(recipe.nutrition.calories) if recipe.nutrition else 0.0
@@ -63,6 +65,8 @@ def adapt_recipe(
         missing_core_ingredients=missing_core,
         missing_optional_ingredients=missing_opt,
         allergens=allergens,
+        allergen_sources=allergen_sources,
+        is_allergen_verified=bool(recipe.is_allergen_verified),
         dietary_patterns=dietary_patterns,
         calories=calories,
         protein_g=protein_g,
@@ -213,7 +217,10 @@ def _calculate_costs(
 
     return missing_cost, dish_cost
 
-def _collect_allergens(recipe: Recipe, available_ingredients: list[AdaptedIngredientItem]) -> list[str]:
+def _collect_allergens(
+    recipe: Recipe, 
+    available_ingredients: list[AdaptedIngredientItem]
+    ) -> list[str]:
     allergens = set(a.value for a in recipe.allergy)
     ri_by_id = {ri.recipe_ingredient_id: ri for ri in recipe.recipe_ingredients}
     
@@ -231,7 +238,47 @@ def _collect_allergens(recipe: Recipe, available_ingredients: list[AdaptedIngred
     
     return sorted(list(allergens))
 
+def _collect_allergen_sources(
+    recipe: Recipe,
+    available_ingredients: list[AdaptedIngredientItem],
+) -> dict[str, list[str]]:
+    sources: dict[str, list[str]] = {}
 
+    def _add_sources(ing: Ingredient) -> None:
+        if not ing.allergy:
+            return
+        label = f"{ing.name} ({ing.allergen_source_note})" if ing.allergen_source_note else ing.name
+
+        for a in ing.allergy:
+            code = a.value if hasattr(a, "value") else str(a)
+            if code == "NONE":
+                continue
+            bucket = sources.setdefault(code, [])
+            if label not in bucket:
+                bucket.append(label)
+
+    for ri in recipe.recipe_ingredients:
+        _add_sources(ri.ingredient)
+
+    ri_by_id = {ri.recipe_ingredient_id: ri for ri in recipe.recipe_ingredients}
+    for item in available_ingredients:
+        if item.status == "SUBSTITUTED" and item.selected_substitute:
+            ri = ri_by_id.get(item.recipe_ingredient_id)
+            if ri:
+                sub = next(
+                    (
+                        s
+                        for s in ri.substitutes
+                        if s.substitute_ingredient_id == item.selected_substitute.substitute_ingredient_id
+                    ),
+                    None,
+                )
+                if sub:
+                    _add_sources(sub.substitute_ingredient)
+
+    return sources
+
+    
 def get_recipe_with_details(db: Session, recipe_id: int) -> Recipe:
     recipe = (
         db.query(Recipe)

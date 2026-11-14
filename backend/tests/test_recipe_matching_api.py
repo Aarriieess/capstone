@@ -430,3 +430,29 @@ def test_unverified_recipe_excluded_from_match(client):
             adobo.is_allergen_verified = True
             db.commit()
         db.close()
+
+
+def test_safety_shield_exclusion_counts_and_reasons(client):
+    """POST /recipes/match returns excluded_safety_count and human-readable excluded_safety_reasons."""
+    headers = get_auth_headers(client)
+
+    # 1. No preferences -> 0 safety exclusions
+    res_none = client.post("/recipes/match", json={"ingredient_ids": [3, 9, 20, 21]}, headers=headers)
+    assert res_none.status_code == 200
+    assert res_none.json()["excluded_safety_count"] == 0
+    assert res_none.json()["excluded_safety_reasons"] == []
+
+    # 2. Allergy + Dietary + Avoided ingredient exclusions
+    client.put(
+        "/me/preferences",
+        json={"allergy": ["SHELLFISH"], "dietary_pattern": ["PORK_FREE"]},
+        headers=headers,
+    )
+    res_filtered = client.post("/recipes/match", json={"ingredient_ids": [3, 9, 20, 21]}, headers=headers)
+    assert res_filtered.status_code == 200
+    data = res_filtered.json()
+
+    assert data["excluded_safety_count"] > 0
+    assert data["excluded_safety_count"] == len(data["excluded_safety_reasons"])
+    reasons_joined = " | ".join(data["excluded_safety_reasons"])
+    assert "SHELLFISH" in reasons_joined or "PORK_FREE" in reasons_joined

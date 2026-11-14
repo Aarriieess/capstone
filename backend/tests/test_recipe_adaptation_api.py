@@ -433,3 +433,61 @@ def test_adapt_recipe_returns_403_on_avoided_ingredient_conflict(client):
         headers=headers,
     )
     assert res.status_code == 403
+
+
+def test_recipe_detail_includes_allergen_sources_and_verification(client):
+    """GET /recipes/{id} returns allergen_sources attribution and is_allergen_verified."""
+    headers = get_auth_headers(client)
+    res = client.get("/recipes/1?ingredient_ids=3&ingredient_ids=9&ingredient_ids=20&ingredient_ids=21", headers=headers)
+    assert res.status_code == 200
+    data = res.json()
+
+    assert data["is_allergen_verified"] is True
+    assert "SOY" in data["allergens"]
+    assert "WHEAT" in data["allergens"]
+    assert "SOY" in data["allergen_sources"]
+    assert "WHEAT" in data["allergen_sources"]
+    assert any("Soy Sauce" in s for s in data["allergen_sources"]["SOY"])
+    assert any("Soy Sauce" in s for s in data["allergen_sources"]["WHEAT"])
+
+
+def test_collect_allergen_sources_includes_substitute():
+    """Substituted ingredients introducing an allergen must also appear in allergen_sources."""
+    from app.schemas.recipe_detail import AdaptedIngredientItem, SubstituteOption
+    from app.services.recipe_adaptation_service import _collect_allergen_sources
+
+    mock_ri = MagicMock()
+    mock_ri.recipe_ingredient_id = 101
+    mock_ri.ingredient.name = "Tahini"
+    mock_ri.ingredient.allergen_source_note = None
+    mock_ri.ingredient.allergy = []
+
+    mock_sub = MagicMock()
+    mock_sub.substitute_ingredient_id = 99
+    mock_sub.substitute_ingredient.name = "Peanut Butter"
+    mock_sub.substitute_ingredient.allergen_source_note = "Roasted peanuts"
+    mock_sub.substitute_ingredient.allergy = [AllergenType.PEANUT]
+    mock_ri.substitutes = [mock_sub]
+
+    mock_recipe = MagicMock()
+    mock_recipe.recipe_ingredients = [mock_ri]
+
+    substituted_item = AdaptedIngredientItem(
+        recipe_ingredient_id=101,
+        ingredient_id=50,
+        name="Tahini",
+        quantity=2.0,
+        unit="TBSP",
+        is_core_ingredient=True,
+        status="SUBSTITUTED",
+        selected_substitute=SubstituteOption(
+            substitute_ingredient_id=99,
+            name="Peanut Butter",
+            quantity=2.0,
+            unit="TBSP",
+        ),
+        possible_substitutes=[],
+    )
+
+    sources = _collect_allergen_sources(mock_recipe, [substituted_item])
+    assert sources == {"PEANUT": ["Peanut Butter (Roasted peanuts)"]}

@@ -54,3 +54,5 @@ class RecipeMatchResponse(BaseModel):
     
     recipes: list[RecipeMatchedItemResponse]
     total_matches: int
+    excluded_safety_count: int = 0
+    excluded_safety_reasons: list[str] = []

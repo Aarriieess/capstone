@@ -1,7 +1,8 @@
+from numpy import append
 from app.models import Ingredient
 from app.models import NutritionGoal
 from sqlalchemy import not_
-from app.models import User, Substitute
+from app.models import User, Substitute, UserPreferences
 from sqlalchemy.orm import Session, joinedload
 from app.models.recipes import Recipe
 from app.models.recipe_ingredients import RecipeIngredient
@@ -194,13 +195,7 @@ def find_recipe_matches(
 
     nutrition_goal = prefs.nutrition_goal if prefs else None
     
-    if prefs is not None:
-        if prefs.allergy:
-            query = query.filter(not_(Recipe.allergy.overlap(prefs.allergy))).filter(
-                Recipe.is_allergen_verified.is_(True))
-
-        if prefs.dietary_pattern:
-            query = query.filter(Recipe.dietary_pattern.contains(prefs.dietary_pattern))
+    
     
     recipes = query.all()
         
@@ -208,15 +203,14 @@ def find_recipe_matches(
 
     avoided_ids = set(prefs.avoided_ingredient_ids or []) if prefs else set()
     avoided_cats = set(prefs.avoided_categories or []) if prefs else set()
+    excluded_safety_reasons: list[str] = []
 
     for recipe in recipes:
-        has_avoided = any(
-            ri.ingredient_id in avoided_ids
-            or (ri.ingredient.category and ri.ingredient.category.value in avoided_cats)
-            for ri in recipe.recipe_ingredients
-        )
-        if has_avoided:
+        reason = _safety_exclusion_reason(recipe, prefs)
+        if reason:
+            excluded_safety_reasons.append(reason)
             continue
+            
 
         match_result = calculate_recipe_match(
             recipe, 
@@ -231,7 +225,13 @@ def find_recipe_matches(
     
     matched_recipes.sort(key=sort_key)
 
-    return RecipeMatchResponse(recipes=matched_recipes, total_matches=len(matched_recipes))
+    return RecipeMatchResponse(
+        recipes=matched_recipes, 
+        total_matches=len(matched_recipes),
+        excluded_safety_count=len(excluded_safety_reasons),
+        excluded_safety_reasons=excluded_safety_reasons
+
+    )
 
 def calculate_final_score(
     completeness: float,
@@ -270,3 +270,48 @@ def sort_key(r: RecipeMatchedItemResponse):
         r.cook_time_minutes,
         r.recipe_id
     )
+
+def _safety_exclusion_reason(recipe: Recipe, prefs: UserPreferences | None) -> str | None:
+    if prefs is None: 
+        return None
+
+    if prefs.allergy and not recipe.is_allergen_verified:
+        return f"{recipe.name} (Unverified allergen status)"
+    
+    overlap = set(prefs.allergy or []) & {a.value if hasattr(a, "value") else str(a) for a in (recipe.allergy or [])}
+    
+    if overlap:
+        sources: list[str] = []
+        for ri in recipe.recipe_ingredients:
+            ing_allergens = {
+                a.value if hasattr(a, "value") else str(a)
+                for a in (ri.ingredient.allergy or [])
+            }
+            if ing_allergens & overlap:
+                sources.append(ri.ingredient.name)
+        allergen_str = ", ".join(sorted(overlap))
+        source_str = ", ".join(sources) if sources else "recipe ingredients"
+        return f"{recipe.name} ({allergen_str} — {source_str})"
+
+    if prefs.dietary_pattern:
+        user_diets = set(prefs.dietary_pattern)
+        recipe_diets = {d.value if hasattr(d, "value") else str(d) for d in (recipe.dietary_pattern or [])}
+        missing_diets = sorted(user_diets - recipe_diets)
+
+        if missing_diets:
+            return f"{recipe.name} (Not {', '.join(missing_diets)})"
+    
+    avoided_ids = set(prefs.avoided_ingredient_ids or []) if prefs else set()
+    avoided_cats = set(prefs.avoided_categories or []) if prefs else set()
+
+    for ri in recipe.recipe_ingredients:
+        if (ri.ingredient_id in avoided_ids 
+        or (ri.ingredient.category and ri.ingredient.category.value in avoided_cats)):
+            return f"{recipe.name} (Contains avoided ingredient: {ri.ingredient.name})"
+    
+    return None 
+
+  
+
+
+            

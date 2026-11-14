@@ -51,6 +51,9 @@ class RecipeDetailResponse(BaseModel):
     missing_optional_ingredients: list[AdaptedIngredientItem]
 
     allergens: list[str]
+    allergen_sources: dict[str, list[str]] = {}
+    is_allergen_verified: bool = True
+
     dietary_patterns: list[str]
     calories: float
     protein_g: float
