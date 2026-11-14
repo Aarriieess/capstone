@@ -1033,7 +1033,44 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
               ),
             ],
           ),
+          if (detail.allergenSources.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            ...detail.allergenSources.entries.map(
+              (entry) => Padding(
+                padding: const EdgeInsets.only(left: 20, top: 2),
+                child: Text(
+                  '${entry.key}: ${entry.value.join(", ")}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 6),
         ],
+        Row(
+          children: [
+            Icon(
+              detail.isAllergenVerified
+                  ? Icons.verified_user_outlined
+                  : Icons.help_outline,
+              size: 14,
+              color: detail.isAllergenVerified
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              detail.isAllergenVerified
+                  ? 'Ingredient allergen sources verified'
+                  : 'Allergen verification pending',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }

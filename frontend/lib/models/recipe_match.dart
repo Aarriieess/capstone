@@ -167,19 +167,29 @@ class RecipeMatchItem {
 class RecipeMatchResponse {
   final List<RecipeMatchItem> recipes;
   final int totalMatches;
+  final int excludedSafetyCount;
+  final List<String> excludedSafetyReasons;
 
   const RecipeMatchResponse({
     required this.recipes,
     required this.totalMatches,
+    this.excludedSafetyCount = 0,
+    this.excludedSafetyReasons = const [],
   });
 
   factory RecipeMatchResponse.fromJson(Map<String, dynamic> json) {
     final list = json['recipes'] as List<dynamic>? ?? [];
+    final reasonsList = (json['excluded_safety_reasons'] as List<dynamic>?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        [];
     return RecipeMatchResponse(
       recipes: list
           .map((item) => RecipeMatchItem.fromJson(item as Map<String, dynamic>))
           .toList(),
       totalMatches: json['total_matches'] as int? ?? list.length,
+      excludedSafetyCount: json['excluded_safety_count'] as int? ?? 0,
+      excludedSafetyReasons: reasonsList,
     );
   }
 }

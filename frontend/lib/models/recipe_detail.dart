@@ -122,6 +122,8 @@ class RecipeDetail {
   final List<AdaptedIngredientItem> missingCoreIngredients;
   final List<AdaptedIngredientItem> missingOptionalIngredients;
   final List<String> allergens;
+  final Map<String, List<String>> allergenSources;
+  final bool isAllergenVerified;
   final List<String> dietaryPatterns;
   final double? calories;
   final double? proteinG;
@@ -146,6 +148,8 @@ class RecipeDetail {
     required this.missingCoreIngredients,
     required this.missingOptionalIngredients,
     this.allergens = const [],
+    this.allergenSources = const {},
+    this.isAllergenVerified = true,
     this.dietaryPatterns = const [],
     this.calories,
     this.proteinG,
@@ -167,6 +171,16 @@ class RecipeDetail {
             ?.map((e) => e.toString())
             .toList() ??
         [];
+
+    final rawSources = json['allergen_sources'] as Map<String, dynamic>? ?? {};
+    final parsedSources = <String, List<String>>{};
+    rawSources.forEach((key, value) {
+      if (value is List) {
+        parsedSources[key] = value.map((e) => e.toString()).toList();
+      }
+    });
+
+    final isVerified = json['is_allergen_verified'] as bool? ?? true;
 
     final dietList = (json['dietary_patterns'] as List<dynamic>?)
             ?.map((e) => e.toString())
@@ -210,6 +224,8 @@ class RecipeDetail {
           .map((item) => AdaptedIngredientItem.fromJson(item as Map<String, dynamic>))
           .toList(),
       allergens: allergensList,
+      allergenSources: parsedSources,
+      isAllergenVerified: isVerified,
       dietaryPatterns: dietList,
       calories: (json['calories'] as num?)?.toDouble(),
       proteinG: (json['protein_g'] as num?)?.toDouble(),

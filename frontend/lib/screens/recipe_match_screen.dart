@@ -249,6 +249,9 @@ class _RecipeMatchScreenState extends State<RecipeMatchScreen> {
 
             const Divider(height: 1),
 
+            if (_response != null && _response!.excludedSafetyCount > 0)
+              _buildSafetyShieldBanner(theme),
+
             // Section Header: RECIPE MATCHES
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -267,6 +270,64 @@ class _RecipeMatchScreenState extends State<RecipeMatchScreen> {
               child: _buildBody(theme),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSafetyShieldBanner(ThemeData theme) {
+    final count = _response!.excludedSafetyCount;
+    final reasons = _response!.excludedSafetyReasons;
+    final label = count == 1 ? '1 recipe hidden' : '$count recipes hidden';
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Theme(
+        data: theme.copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+          childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+          leading: Icon(
+            Icons.verified_user_outlined,
+            size: 20,
+            color: theme.colorScheme.primary,
+          ),
+          title: Text(
+            'Safety Shield Active • $label',
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: theme.colorScheme.onSecondaryContainer,
+            ),
+          ),
+          children: reasons.map((reason) {
+            return Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '• ',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSecondaryContainer,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      reason,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSecondaryContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }).toList(),
         ),
       ),
     );
