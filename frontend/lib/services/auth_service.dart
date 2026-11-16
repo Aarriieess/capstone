@@ -213,4 +213,55 @@ class AuthService {
     }
     return await fetchAndSaveCurrentUser();
   }
+
+  Future<void> verifyEmail(String email, String code) async {
+    final response = await _client
+        .post(
+          Uri.parse('${ApiConfig.baseUrl}/auth/verify-email'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'email': email.trim().toLowerCase(),
+            'code': code.trim(),
+          }),
+        )
+        .timeout(
+          const Duration(seconds: 10),
+          onTimeout: () => throw Exception('Connection timed out. Please check your network.'),
+        );
+
+    if (response.statusCode != 200) {
+      String message = 'Verification failed.';
+      try {
+        final data = jsonDecode(response.body);
+        if (data is Map && data['detail'] != null) {
+          message = data['detail'].toString();
+        }
+      } catch (_) {}
+      throw AuthException(message, statusCode: response.statusCode);
+    }
+  }
+
+  Future<void> resendVerification(String email) async {
+    final response = await _client
+        .post(
+          Uri.parse('${ApiConfig.baseUrl}/auth/resend-verification'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'email': email.trim().toLowerCase()}),
+        )
+        .timeout(
+          const Duration(seconds: 10),
+          onTimeout: () => throw Exception('Connection timed out. Please check your network.'),
+        );
+
+    if (response.statusCode != 200) {
+      String message = 'Could not resend code.';
+      try {
+        final data = jsonDecode(response.body);
+        if (data is Map && data['detail'] != null) {
+          message = data['detail'].toString();
+        }
+      } catch (_) {}
+      throw AuthException(message, statusCode: response.statusCode);
+    }
+  }
 }

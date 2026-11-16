@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../services/preferences_service.dart';
 import '../services/token_storage.dart';
+import 'verify_email_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -70,10 +71,27 @@ class _LoginScreenState extends State<LoginScreen> {
       Navigator.of(context).pushReplacementNamed('/preferences', arguments: true);
     } catch (e) {
       if (!mounted) return;
+      final msg = e.toString().replaceAll('Exception: ', '');
+      final needsVerification = msg.toLowerCase().contains('not verified');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString().replaceAll('Exception: ', '')),
+          content: Text(msg),
           backgroundColor: Theme.of(context).colorScheme.error,
+          action: needsVerification
+              ? SnackBarAction(
+                  label: 'Verify Now',
+                  textColor: Colors.white,
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => VerifyEmailScreen(
+                          email: _emailController.text.trim(),
+                        ),
+                      ),
+                    );
+                  },
+                )
+              : null,
         ),
       );
     } finally {

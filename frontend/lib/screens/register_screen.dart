@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
+import 'verify_email_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -89,13 +90,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Registration successful! Please log in.'),
+          content: Text('Account created! Please verify your email.'),
           backgroundColor: Colors.green,
         ),
       );
 
-      // Return to login screen
-      Navigator.of(context).pop();
+      // Navigate to email verification screen (pops back to login after verifying)
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => VerifyEmailScreen(email: _emailController.text.trim()),
+        ),
+      );
     } on AuthException catch (e) {
       if (!mounted) return;
       final message = _formatErrorMessage(e);
