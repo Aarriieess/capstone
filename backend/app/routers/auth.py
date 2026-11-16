@@ -1,12 +1,26 @@
 from app.models.users import User
-from app.services.auth_service import revoke_refresh_token, create_session_tokens, rotate_refresh_token
-from app.schemas.auth import TokenResponse
-from app.schemas.auth import UserLoginRequest
+from app.services.auth_service import (
+    register_user,
+    authenticate_user,
+    revoke_refresh_token, 
+    create_session_tokens,
+    rotate_refresh_token,
+    delete_user_account,
+    verify_user_email,
+    resend_verification_code
+)
+from app.schemas.auth import (
+    TokenResponse, 
+    UserLoginRequest, 
+    UserRegisterRequest, 
+    UserResponse, 
+    TokenRefreshRequest,
+    VerifyEmailRequest,
+    ResendVerificationRequest
+)
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 from app.db.session import get_db
-from app.schemas.auth import UserRegisterRequest, UserResponse, TokenRefreshRequest
-from app.services.auth_service import register_user, authenticate_user, delete_user_account
 from app.dependencies import get_current_user
 from app.core.rate_limit import limiter
 
@@ -19,7 +33,6 @@ def register(
     body: UserRegisterRequest, 
     db: Session = Depends(get_db)):
     return register_user(db, body.email, body.password, body.display_name)
-
 
 @router.post("/login", response_model=TokenResponse, status_code=200)
 @limiter.limit("5/minute")
@@ -36,7 +49,6 @@ def login(
         token_type = "bearer"
     )
 
-
 @router.post("/refresh", response_model=TokenResponse, status_code=200)
 @limiter.limit("10/minute")
 def refresh_token(
@@ -50,12 +62,28 @@ def refresh_token(
         refresh_token=new_refresh_token,
         token_type="bearer"
     )
-   
+
+@router.post("/verify-email", status_code=200)
+@limiter.limit("10/minute")
+def verify_email(
+    request: Request, 
+    body: VerifyEmailRequest, 
+    db: Session = Depends(get_db)): 
+    verify_user_email(db, body.email, body.code)
+    return {"message": "Email verified successfully."}
+
+@router.post("/resend-verification", status_code=200)
+@limiter.limit("3/minute")
+def resend_verify_email(
+    request: Request, 
+    body: ResendVerificationRequest, 
+    db: Session = Depends(get_db)):
+    resend_verification_code(db, body.email)
+    return {"message": "If an unverified account exists for that email, a new verification code has been sent."}
 
 @router.post("/logout", status_code=204)
 def logout(body: TokenRefreshRequest, db: Session = Depends(get_db)):
     return revoke_refresh_token(db, body.refresh_token)
-    
 
 @router.get("/me", response_model=UserResponse, status_code=200)
 def get_me(current_user: User = Depends(get_current_user)):

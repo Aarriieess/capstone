@@ -51,6 +51,23 @@ class User(Base):
         nullable=False,
     )
 
+    is_email_verified: Mapped[bool] = mapped_column(
+        Boolean, 
+        default=False, 
+        server_default=text("false"), 
+        nullable=False
+    )
+
+    verification_code_hash: Mapped[str | None] = mapped_column(
+        String, 
+        nullable=True
+    )
+
+    verification_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), 
+        nullable=True
+    )
+
     refresh_tokens: Mapped[list["RefreshToken"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     preferences: Mapped["UserPreferences | None"] = relationship(
         back_populates="user",

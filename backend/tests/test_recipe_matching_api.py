@@ -9,6 +9,8 @@ def get_auth_headers(client) -> dict[str, str]:
         "/auth/register",
         json={"email": unique_email, "password": password, "display_name": "Test User"},
     )
+    from conftest import verify_test_user
+    verify_test_user(unique_email)
     login_res = client.post("/auth/login", json={"email": unique_email, "password": password})
     token = login_res.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}

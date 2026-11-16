@@ -4,6 +4,7 @@ from uuid import uuid4
 from app.core.rate_limit import limiter
 from app.db import session as db_session
 from app.models import RefreshToken, User
+from conftest import verify_test_user
 
 
 def test_register_success(client):
@@ -71,6 +72,7 @@ def test_login_success_and_access_me(client):
         "/auth/register",
         json={"email": email, "password": password, "display_name": "Login User"},
     )
+    verify_test_user(email)
 
     # 2. Login
     login_res = client.post("/auth/login", json={"email": email, "password": password})
@@ -124,6 +126,7 @@ def test_refresh_token_rotation_and_reuse_detection(client):
         "/auth/register",
         json={"email": email, "password": password, "display_name": "Refresh User"},
     )
+    verify_test_user(email)
     login_res = client.post("/auth/login", json={"email": email, "password": password})
     tokens_v1 = login_res.json()
     r_token_1 = tokens_v1["refresh_token"]
@@ -153,6 +156,7 @@ def test_logout_revokes_token(client):
         "/auth/register",
         json={"email": email, "password": password, "display_name": "Logout User"},
     )
+    verify_test_user(email)
     login_res = client.post("/auth/login", json={"email": email, "password": password})
     refresh_token = login_res.json()["refresh_token"]
 
@@ -174,6 +178,7 @@ def test_refresh_expired_token_fails(client):
         "/auth/register",
         json={"email": email, "password": password, "display_name": "Exp User"},
     )
+    verify_test_user(email)
     login_res = client.post("/auth/login", json={"email": email, "password": password})
     refresh_token = login_res.json()["refresh_token"]
 
@@ -196,6 +201,7 @@ def test_refresh_inactive_user_fails(client):
         "/auth/register",
         json={"email": email, "password": password, "display_name": "Inactive User"},
     )
+    verify_test_user(email)
     login_res = client.post("/auth/login", json={"email": email, "password": password})
     refresh_token = login_res.json()["refresh_token"]
 
@@ -241,6 +247,7 @@ def test_delete_me_erases_user_and_preferences(client):
         json={"email": email, "password": password, "display_name": "Delete User"},
     )
     assert reg.status_code == 201
+    verify_test_user(email)
 
     login = client.post("/auth/login", json={"email": email, "password": password})
     assert login.status_code == 200
@@ -255,3 +262,109 @@ def test_delete_me_erases_user_and_preferences(client):
 
     login_after = client.post("/auth/login", json={"email": email, "password": password})
     assert login_after.status_code == 401
+
+
+def test_login_unverified_user_returns_403(client):
+    """Unverified users must be blocked from logging in with 403 Forbidden."""
+    email = f"unverified_{uuid4().hex[:8]}@example.com"
+    password = "StrongPassword123!"
+    reg = client.post(
+        "/auth/register",
+        json={"email": email, "password": password, "display_name": "Unverified User"},
+    )
+    assert reg.status_code == 201
+    assert reg.json()["is_email_verified"] is False
+
+    login_res = client.post("/auth/login", json={"email": email, "password": password})
+    assert login_res.status_code == 403
+    assert "verified" in login_res.json()["detail"].lower()
+
+
+def test_verify_email_flow_unlocks_login(client, monkeypatch):
+    """Register -> capture 6-digit OTP -> POST /auth/verify-email -> POST /auth/login succeeds."""
+    sent_codes: dict[str, str] = {}
+    monkeypatch.setattr(
+        "app.services.auth_service.send_verification_email",
+        lambda to_email, code: sent_codes.__setitem__(to_email, code),
+    )
+
+    email = f"verify_{uuid4().hex[:8]}@example.com"
+    password = "StrongPassword123!"
+    reg = client.post(
+        "/auth/register",
+        json={"email": email, "password": password, "display_name": "Verify User"},
+    )
+    assert reg.status_code == 201
+    assert email in sent_codes
+    assert len(sent_codes[email]) == 6
+
+    verify_res = client.post(
+        "/auth/verify-email",
+        json={"email": email, "code": sent_codes[email]},
+    )
+    assert verify_res.status_code == 200
+
+    login_res = client.post("/auth/login", json={"email": email, "password": password})
+    assert login_res.status_code == 200
+    assert "access_token" in login_res.json()
+
+
+def test_verify_email_wrong_or_expired_code_returns_400(client, monkeypatch):
+    """Wrong or expired verification codes must return 400 Bad Request."""
+    sent_codes: dict[str, str] = {}
+    monkeypatch.setattr(
+        "app.services.auth_service.send_verification_email",
+        lambda to_email, code: sent_codes.__setitem__(to_email, code),
+    )
+
+    email = f"badcode_{uuid4().hex[:8]}@example.com"
+    password = "StrongPassword123!"
+    client.post(
+        "/auth/register",
+        json={"email": email, "password": password, "display_name": "Bad Code User"},
+    )
+
+    wrong_code = "000000" if sent_codes[email] != "000000" else "999999"
+    wrong_res = client.post("/auth/verify-email", json={"email": email, "code": wrong_code})
+    assert wrong_res.status_code == 400
+
+    with db_session.SessionLocal() as db:
+        user = db.query(User).filter(User.email == email).first()
+        user.verification_expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+        db.commit()
+
+    expired_res = client.post(
+        "/auth/verify-email",
+        json={"email": email, "code": sent_codes[email]},
+    )
+    assert expired_res.status_code == 400
+
+
+def test_resend_verification_issues_new_working_code(client, monkeypatch):
+    """POST /auth/resend-verification issues a new 6-digit code that verifies the account."""
+    sent_codes: list[str] = []
+    monkeypatch.setattr(
+        "app.services.auth_service.send_verification_email",
+        lambda to_email, code: sent_codes.append(code),
+    )
+
+    email = f"resend_{uuid4().hex[:8]}@example.com"
+    password = "StrongPassword123!"
+    client.post(
+        "/auth/register",
+        json={"email": email, "password": password, "display_name": "Resend User"},
+    )
+    assert len(sent_codes) == 1
+
+    resend_res = client.post("/auth/resend-verification", json={"email": email})
+    assert resend_res.status_code == 200
+    assert len(sent_codes) == 2
+
+    verify_res = client.post(
+        "/auth/verify-email",
+        json={"email": email, "code": sent_codes[-1]},
+    )
+    assert verify_res.status_code == 200
+
+    login_res = client.post("/auth/login", json={"email": email, "password": password})
+    assert login_res.status_code == 200

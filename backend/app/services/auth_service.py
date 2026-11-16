@@ -1,12 +1,14 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import hmac
+import secrets
 from uuid import UUID, uuid4
 from fastapi import HTTPException
 import jwt
 
 from app.models import User, RefreshToken, UserPreferences
+from app.core.email import send_verification_email
 from app.core.security import decode_token, hash_token, create_refresh_token, hash_password, verify_password, create_access_token
 from sqlalchemy.orm import Session
-
 def register_user(
     db: Session, 
     email: str, 
@@ -32,7 +34,10 @@ def register_user(
     user_prefs = UserPreferences(user_id=new_user.user_id)
     db.add(user_prefs)
 
+    code = _issue_verification_code(new_user)
     db.commit()
+
+    send_verification_email(new_user.email, code)
     db.refresh(new_user)
 
     return new_user   
@@ -50,6 +55,9 @@ def authenticate_user(
     
     if not user.is_active:
         raise HTTPException(status_code=403, detail="Account is inactive.")
+    
+    if not user.is_email_verified:
+        raise HTTPException(status_code=403, detail="Email not verified. Please verify your email before logging in.")
     
     return user 
 
@@ -139,3 +147,55 @@ def revoke_refresh_token(
 def delete_user_account(db: Session, user: User) -> None:
     db.delete(user)
     db.commit()
+
+def _issue_verification_code(user: User) -> str:
+    code = f"{secrets.randbelow(1_000_000):06d}"
+
+    user.verification_code_hash = hash_token(code)
+    user.verification_expires_at = datetime.now(timezone.utc) + timedelta(minutes=15)
+
+    return code
+
+def verify_user_email(db: Session, email: str, code: str) -> None:
+    email = email.strip().lower()
+    user = db.query(User).filter(User.email == email).first()
+
+    if user and user.is_email_verified:
+        return
+
+    now = datetime.now(timezone.utc)
+
+    if (
+        user is None 
+        or user.verification_code_hash is None
+        or user.verification_expires_at is None
+    ):
+        raise HTTPException(status_code=400, detail="Invalid or expired verification code.")
+
+    expires_at = user.verification_expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+
+    if (
+        expires_at <= now
+        or not hmac.compare_digest(
+            hash_token(code.strip()),
+            user.verification_code_hash
+        )
+    ):
+        raise HTTPException(status_code=400, detail="Invalid or expired verification code.")
+
+    user.is_email_verified = True
+    user.verification_code_hash = None
+    user.verification_expires_at = None
+    db.commit()
+
+def resend_verification_code(db: Session, email: str) -> None:
+    email = email.strip().lower()
+    user = db.query(User).filter(User.email == email).first()
+
+    if user and not user.is_email_verified:
+        code = _issue_verification_code(user)
+        db.commit()
+        send_verification_email(user.email, code)
+

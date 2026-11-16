@@ -21,6 +21,19 @@ from app.models.recipes import Recipe
 limiter.enabled = False
 
 
+def verify_test_user(email: str) -> None:
+    """Mark a registered test user as email-verified directly in the test DB."""
+    from app.models.users import User
+
+    with db_session.SessionLocal() as db:
+        user = db.query(User).filter(User.email == email.strip().lower()).first()
+        if user is not None:
+            user.is_email_verified = True
+            user.verification_code_hash = None
+            user.verification_expires_at = None
+            db.commit()
+
+
 def _ensure_test_database() -> str:
     settings = get_settings()
     test_db_url = settings.test_database_url
