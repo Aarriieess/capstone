@@ -52,6 +52,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   String? _selectedNutritionGoal;
 
   final _avoidSearchController = TextEditingController();
+  List<Ingredient> _allCatalogIngredients = [];
   List<Ingredient> _avoidSearchResults = [];
   bool _isSearchingAvoid = false;
 
@@ -150,6 +151,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       if (prefs.avoidedIngredientIds.isNotEmpty) {
         try {
           final catalog = await IngredientsService().getIngredients();
+          _allCatalogIngredients = catalog;
           final byId = {for (final i in catalog) i.ingredientId: i.name};
           for (final id in prefs.avoidedIngredientIds) {
             avoidedMap[id] = byId[id] ?? 'Ingredient #$id';
@@ -206,10 +208,17 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     }
     setState(() => _isSearchingAvoid = true);
     try {
-      final results = await IngredientsService().getIngredients(query: trimmed);
+      if (_allCatalogIngredients.isEmpty) {
+        _allCatalogIngredients = await IngredientsService().getIngredients();
+      }
+      final qLower = trimmed.toLowerCase();
+      final results = _allCatalogIngredients
+          .where((ing) => ing.name.toLowerCase().contains(qLower))
+          .take(8)
+          .toList();
       if (!mounted) return;
       setState(() {
-        _avoidSearchResults = results.take(8).toList();
+        _avoidSearchResults = results;
         _isSearchingAvoid = false;
       });
     } catch (_) {
@@ -475,10 +484,10 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                                         height: 36,
                                       ),
 
-                                      // Section 4: Foods / Ingredients I Don't Like
+                                      // Section 4: Excluded Foods & Ingredients
                                       _buildSectionHeader(
-                                        title: "Foods / Ingredients I Don't Like",
-                                        subtitle: 'Hide recipes containing whole categories or specific ingredients.',
+                                        title: 'Excluded Foods & Ingredients',
+                                        subtitle: 'Hide recipes containing specific ingredients or entire food categories.',
                                       ),
                                       const SizedBox(height: _PreferencesSpacing.descriptionToOptions),
                                       _buildAvoidanceSection(),
@@ -786,10 +795,124 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     );
   }
 
+  String _categoryLabel(String catValue) {
+    final match = _categoryOptions.where((c) => c['value'] == catValue).firstOrNull;
+    return match?['label'] ?? catValue;
+  }
+
   Widget _buildAvoidanceSection() {
+    final qLower = _avoidSearchController.text.trim().toLowerCase();
+    final matchingCategoryValues = <String>{};
+    if (qLower.isNotEmpty) {
+      for (final cat in _categoryOptions) {
+        final val = cat['value']!;
+        final label = cat['label']!.toLowerCase();
+        if (label.contains(qLower) || val.toLowerCase().contains(qLower)) {
+          matchingCategoryValues.add(val);
+        }
+      }
+      for (final ing in _avoidSearchResults) {
+        if (ing.category != null && ing.category!.isNotEmpty) {
+          matchingCategoryValues.add(ing.category!);
+        }
+      }
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const Text(
+          'Search Ingredient or Food Category',
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: Color(0xFF374151)),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _avoidSearchController,
+          decoration: InputDecoration(
+            hintText: 'Search (e.g. Cashew, Pork, Nuts)...',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _avoidSearchController.text.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: () {
+                      _avoidSearchController.clear();
+                      _searchAvoidIngredients('');
+                    },
+                  )
+                : null,
+          ),
+          onChanged: _searchAvoidIngredients,
+        ),
+        if (_isSearchingAvoid)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: LinearProgressIndicator(minHeight: 2),
+          ),
+        if (matchingCategoryValues.isNotEmpty || _avoidSearchResults.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 6),
+            decoration: BoxDecoration(
+              border: Border.all(color: const Color(0xFFE5E7EB)),
+              borderRadius: BorderRadius.circular(10),
+              color: Colors.white,
+            ),
+            child: Column(
+              children: [
+                ...matchingCategoryValues.map((catVal) {
+                  final already = _selectedAvoidedCategories.contains(catVal);
+                  final members = _allCatalogIngredients
+                      .where((i) => i.category == catVal)
+                      .map((i) => i.name)
+                      .toList();
+                  final preview = members.isNotEmpty
+                      ? 'Includes: ${members.join(", ")}'
+                      : 'Whole category';
+                  return ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.category_outlined, size: 20),
+                    title: Text(
+                      'Category: ${_categoryLabel(catVal)}',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      preview,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    trailing: Icon(already ? Icons.check : Icons.add),
+                    onTap: () {
+                      setState(() {
+                        _selectedAvoidedCategories.add(catVal);
+                        _avoidSearchController.clear();
+                        _avoidSearchResults = [];
+                      });
+                    },
+                  );
+                }),
+                ..._avoidSearchResults.map((ing) {
+                  final already = _selectedAvoidedIngredients.containsKey(ing.ingredientId);
+                  return ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.restaurant_outlined, size: 20),
+                    title: Text(ing.name),
+                    subtitle: ing.category != null
+                        ? Text(_categoryLabel(ing.category!), style: const TextStyle(fontSize: 12))
+                        : null,
+                    trailing: Icon(already ? Icons.check : Icons.add),
+                    onTap: () {
+                      setState(() {
+                        _selectedAvoidedIngredients[ing.ingredientId] = ing.name;
+                        _avoidSearchController.clear();
+                        _avoidSearchResults = [];
+                      });
+                    },
+                  );
+                }),
+              ],
+            ),
+          ),
+        const SizedBox(height: 16),
         const Text(
           'Avoid Whole Categories',
           style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: Color(0xFF374151)),
@@ -817,62 +940,13 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
             );
           }).toList(),
         ),
-        const SizedBox(height: 16),
-        const Text(
-          'Avoid Specific Ingredients',
-          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: Color(0xFF374151)),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _avoidSearchController,
-          decoration: InputDecoration(
-            hintText: 'Search ingredient to avoid (e.g. Tomato, Ampalaya)...',
-            prefixIcon: const Icon(Icons.search),
-            suffixIcon: _avoidSearchController.text.isNotEmpty
-                ? IconButton(
-                    icon: const Icon(Icons.clear),
-                    onPressed: () {
-                      _avoidSearchController.clear();
-                      _searchAvoidIngredients('');
-                    },
-                  )
-                : null,
-          ),
-          onChanged: _searchAvoidIngredients,
-        ),
-        if (_isSearchingAvoid)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: LinearProgressIndicator(minHeight: 2),
-          ),
-        if (_avoidSearchResults.isNotEmpty)
-          Container(
-            margin: const EdgeInsets.only(top: 6),
-            decoration: BoxDecoration(
-              border: Border.all(color: const Color(0xFFE5E7EB)),
-              borderRadius: BorderRadius.circular(10),
-              color: Colors.white,
-            ),
-            child: Column(
-              children: _avoidSearchResults.map((ing) {
-                final already = _selectedAvoidedIngredients.containsKey(ing.ingredientId);
-                return ListTile(
-                  dense: true,
-                  title: Text(ing.name),
-                  trailing: Icon(already ? Icons.check : Icons.add),
-                  onTap: () {
-                    setState(() {
-                      _selectedAvoidedIngredients[ing.ingredientId] = ing.name;
-                      _avoidSearchController.clear();
-                      _avoidSearchResults = [];
-                    });
-                  },
-                );
-              }).toList(),
-            ),
-          ),
         if (_selectedAvoidedIngredients.isNotEmpty) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
+          const Text(
+            'Excluded Specific Ingredients',
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: Color(0xFF374151)),
+          ),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,

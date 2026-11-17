@@ -1,4 +1,5 @@
 from pydantic import BaseModel, ConfigDict
+from app.models.enums import IngredientCategory
 
 
 class IngredientResponse(BaseModel):
@@ -6,6 +7,7 @@ class IngredientResponse(BaseModel):
 
     ingredient_id: int
     name: str
+    category: IngredientCategory | str | None = None
 
 
 class QuickAddResponse(BaseModel):
