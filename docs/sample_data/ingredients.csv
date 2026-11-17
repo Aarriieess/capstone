@@ -33,3 +33,40 @@ Water,none,none,OTHER,,true
 Butter,MILK,DAIRY,DAIRY_EGG,Dairy milkfat (Codex/PH FDA major allergen).,true
 Cashew Nuts,TREE_NUTS,none,LEGUME_NUT_SEED,Tree nut (Codex/PH FDA major allergen).,true
 Sesame Oil,SESAME,none,OIL_FAT,Pressed sesame seed oil (Codex/PH FDA major allergen).,true
+Ginger,none,none,SPICE_HERB,,true
+Green Papaya,none,none,VEGETABLE,,true
+Chili Leaves,none,none,VEGETABLE,,true
+Potato,none,none,VEGETABLE,,true
+Bell Pepper,none,none,VEGETABLE,,true
+Tomato Sauce,none,none,CONDIMENT_SAUCE,,true
+Green Peas,none,none,VEGETABLE,,true
+Lemongrass,none,none,SPICE_HERB,,true
+Brown Sugar,none,none,OTHER,,true
+Coconut Milk,none,none,OTHER,,true
+Curry Powder,none,none,SPICE_HERB,,true
+Elbow Macaroni,WHEAT,none,NOODLES_GRAIN,Enriched durum wheat semolina pasta; contains wheat.,true
+Evaporated Milk,MILK,DAIRY,DAIRY_EGG,Cow's milk dairy product (Codex/PH FDA major allergen).,true
+Rice,none,none,NOODLES_GRAIN,,true
+Pork Liver,none,MEAT|PORK,PORK,,true
+Tofu,SOY,none,LEGUME_NUT_SEED,Soybean curd (tokwa); contains soy.,true
+Liver Spread,SOY|WHEAT|MILK,MEAT|PORK|DAIRY,CONDIMENT_SAUCE,"Commercial liver spread (e.g. Reno) contains pork liver, soy protein, wheat flour, and milk solids.",true
+Cheddar Cheese,MILK,DAIRY,DAIRY_EGG,Processed cheddar cheese; contains milk.,true
+Pechay,none,none,VEGETABLE,,true
+Corn,none,none,VEGETABLE,,true
+Tilapia,FISH,FISH,FISH,Finfish (Codex/PH FDA major allergen).,true
+All-Purpose Flour,WHEAT,none,NOODLES_GRAIN,Milled wheat flour; contains wheat gluten.,true
+Squash,none,none,VEGETABLE,,true
+Bitter Melon,none,none,VEGETABLE,,true
+Chayote,none,none,VEGETABLE,,true
+Mung Beans,none,none,LEGUME_NUT_SEED,,true
+Taro Leaves,none,none,VEGETABLE,,true
+Spring Roll Wrapper,WHEAT,none,NOODLES_GRAIN,Wheat flour lumpia wrapper; contains wheat.,true
+Pancit Canton Noodles,WHEAT|EGG,EGG,NOODLES_GRAIN,Wheat flour egg noodles; contains wheat and egg.,true
+Oyster Sauce,SHELLFISH|SOY|WHEAT,SHELLFISH,CONDIMENT_SAUCE,"Commercial oyster sauce contains oyster extractives, soy, and wheat.",true
+Palabok Noodles,none,none,NOODLES_GRAIN,,true
+Sotanghon Noodles,none,none,NOODLES_GRAIN,,true
+Lomi Noodles,WHEAT|EGG,EGG,NOODLES_GRAIN,Thick fresh egg noodles; contains wheat and egg.,true
+Chicharon,none,MEAT|PORK,PORK,,true
+Cornstarch,none,none,NOODLES_GRAIN,,true
+Mayonnaise,EGG|SOY,EGG,CONDIMENT_SAUCE,Commercial mayonnaise contains egg yolk and soybean oil.,true
+Dried Tausi,SOY,none,CONDIMENT_SAUCE,Fermented black soybeans; contains soy.,true

@@ -38,7 +38,7 @@ def test_convert_to_grams_missing_piece_weight_raises():
 def test_calculate_all_recipes_on_sample_data():
     sample_dir = Path(__file__).resolve().parents[2] / "docs" / "sample_data"
     rows = calculate_all_recipes(sample_dir)
-    assert len(rows) == 8
+    assert len(rows) == 50
     adobo = next(r for r in rows if r["recipe"] == "Adobong Manok")
     assert float(adobo["calories"]) > 0
     assert float(adobo["protein_g"]) > 0

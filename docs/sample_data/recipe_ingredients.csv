@@ -71,3 +71,396 @@ Pancit Bihon,Calamansi,false,4,PIECE,served on the side
 Pancit Bihon,Cooking Oil,false,30,ML,2 tbsp
 Pancit Bihon,Water,false,500,ML,2 cups
 Pancit Bihon,Black Pepper,false,,,to taste
+Tinolang Manok,Chicken,true,1,KG,cut into serving pieces
+Tinolang Manok,Ginger,true,1,PIECE,sliced into strips
+Tinolang Manok,Green Papaya,true,1,PIECE,wedged
+Tinolang Manok,Chili Leaves,true,50,G,1 bunch
+Tinolang Manok,Garlic,false,20,G,crushed
+Tinolang Manok,Onion,false,1,PIECE,sliced
+Tinolang Manok,Fish Sauce,false,30,ML,2 tbsp
+Tinolang Manok,Cooking Oil,false,15,ML,1 tbsp
+Tinolang Manok,Water,false,1200,ML,5 cups
+Chicken Afritada,Chicken,true,1,KG,cut into serving pieces
+Chicken Afritada,Tomato Sauce,true,250,ML,1 pouch
+Chicken Afritada,Potato,true,300,G,cubed
+Chicken Afritada,Carrot,true,150,G,sliced
+Chicken Afritada,Bell Pepper,false,1,PIECE,sliced
+Chicken Afritada,Green Peas,false,100,G,drained
+Chicken Afritada,Garlic,false,20,G,minced
+Chicken Afritada,Onion,false,1,PIECE,chopped
+Chicken Afritada,Cooking Oil,false,30,ML,2 tbsp
+Chicken Afritada,Water,false,250,ML,1 cup
+Chicken Afritada,Salt,false,,,to taste
+Chicken Inasal,Chicken,true,1,KG,leg quarters
+Chicken Inasal,Calamansi,true,8,PIECE,juiced
+Chicken Inasal,Vinegar,true,60,ML,1/4 cup
+Chicken Inasal,Lemongrass,true,2,PIECE,bruised stalks
+Chicken Inasal,Garlic,false,30,G,minced
+Chicken Inasal,Ginger,false,1,PIECE,grated
+Chicken Inasal,Brown Sugar,false,30,G,2 tbsp
+Chicken Inasal,Annatto Powder,false,,,for basting oil
+Chicken Inasal,Cooking Oil,false,45,ML,3 tbsp
+Chicken Inasal,Salt,false,,,to taste
+Chicken Curry,Chicken,true,1,KG,cut into serving pieces
+Chicken Curry,Coconut Milk,true,400,ML,1 can
+Chicken Curry,Curry Powder,true,20,G,2 tbsp
+Chicken Curry,Potato,true,300,G,cubed
+Chicken Curry,Carrot,false,150,G,cubed
+Chicken Curry,Bell Pepper,false,1,PIECE,sliced
+Chicken Curry,Ginger,false,1,PIECE,sliced
+Chicken Curry,Garlic,false,20,G,minced
+Chicken Curry,Onion,false,1,PIECE,chopped
+Chicken Curry,Fish Sauce,false,30,ML,2 tbsp
+Chicken Curry,Cooking Oil,false,30,ML,2 tbsp
+Chicken Curry,Water,false,250,ML,1 cup
+Chicken Sopas,Chicken,true,500,G,boiled and shredded
+Chicken Sopas,Elbow Macaroni,true,250,G,dry pasta
+Chicken Sopas,Evaporated Milk,true,370,ML,1 can
+Chicken Sopas,Carrot,false,100,G,diced
+Chicken Sopas,Cabbage,false,200,G,chopped
+Chicken Sopas,Onion,false,1,PIECE,chopped
+Chicken Sopas,Garlic,false,15,G,minced
+Chicken Sopas,Butter,false,30,G,2 tbsp
+Chicken Sopas,Water,false,1500,ML,6 cups
+Chicken Sopas,Salt,false,,,to taste
+Arroz Caldo,Chicken,true,500,G,cut into small pieces
+Arroz Caldo,Rice,true,250,G,uncooked white rice
+Arroz Caldo,Ginger,true,1,PIECE,julienned
+Arroz Caldo,Garlic,true,30,G,minced
+Arroz Caldo,Onion,false,1,PIECE,chopped
+Arroz Caldo,Fish Sauce,false,30,ML,2 tbsp
+Arroz Caldo,Egg,false,4,PIECE,hard-boiled halves
+Arroz Caldo,Calamansi,false,4,PIECE,on the side
+Arroz Caldo,Cooking Oil,false,30,ML,2 tbsp
+Arroz Caldo,Water,false,1500,ML,6 cups
+Chicken Adobo sa Gata,Chicken,true,1,KG,cut into serving pieces
+Chicken Adobo sa Gata,Coconut Milk,true,400,ML,1 can
+Chicken Adobo sa Gata,Soy Sauce,true,80,ML,1/3 cup
+Chicken Adobo sa Gata,Vinegar,true,80,ML,1/3 cup
+Chicken Adobo sa Gata,Garlic,true,40,G,crushed
+Chicken Adobo sa Gata,Long Green Chili,false,3,PIECE,whole
+Chicken Adobo sa Gata,Bay Leaf,false,3,PIECE,
+Chicken Adobo sa Gata,Black Pepper,false,,,1 tsp peppercorns
+Sinigang na Baboy,Pork,true,1,KG,pork belly or ribs
+Sinigang na Baboy,Tamarind Mix,true,1,PIECE,40g sachet
+Sinigang na Baboy,Tomato,true,2,PIECE,quartered
+Sinigang na Baboy,Onion,true,1,PIECE,quartered
+Sinigang na Baboy,Kangkong,true,200,G,1 bunch
+Sinigang na Baboy,Radish,false,1,PIECE,sliced
+Sinigang na Baboy,String Beans,false,100,G,cut into 2-inch pieces
+Sinigang na Baboy,Eggplant,false,1,PIECE,sliced
+Sinigang na Baboy,Long Green Chili,false,2,PIECE,
+Sinigang na Baboy,Fish Sauce,false,30,ML,2 tbsp
+Sinigang na Baboy,Water,false,1500,ML,6 cups
+Menudong Baboy,Pork,true,750,G,diced
+Menudong Baboy,Pork Liver,true,200,G,diced
+Menudong Baboy,Tomato Sauce,true,250,ML,1 pouch
+Menudong Baboy,Potato,true,250,G,diced
+Menudong Baboy,Carrot,true,150,G,diced
+Menudong Baboy,Soy Sauce,false,45,ML,3 tbsp
+Menudong Baboy,Bell Pepper,false,1,PIECE,diced
+Menudong Baboy,Green Peas,false,100,G,drained
+Menudong Baboy,Garlic,false,20,G,minced
+Menudong Baboy,Onion,false,1,PIECE,chopped
+Menudong Baboy,Cooking Oil,false,30,ML,2 tbsp
+Menudong Baboy,Water,false,250,ML,1 cup
+Pork Giniling,Pork,true,500,G,ground pork
+Pork Giniling,Tomato Sauce,true,250,ML,1 pouch
+Pork Giniling,Potato,true,200,G,finely diced
+Pork Giniling,Carrot,true,100,G,finely diced
+Pork Giniling,Soy Sauce,false,30,ML,2 tbsp
+Pork Giniling,Bell Pepper,false,1,PIECE,diced
+Pork Giniling,Green Peas,false,80,G,
+Pork Giniling,Garlic,false,20,G,minced
+Pork Giniling,Onion,false,1,PIECE,chopped
+Pork Giniling,Cooking Oil,false,30,ML,2 tbsp
+Pork Giniling,Water,false,150,ML,
+Pork Nilaga,Pork,true,1,KG,pork belly or ribs
+Pork Nilaga,Potato,true,300,G,quartered
+Pork Nilaga,Corn,true,2,PIECE,halved cobs
+Pork Nilaga,Cabbage,true,250,G,quartered
+Pork Nilaga,Pechay,false,150,G,
+Pork Nilaga,Onion,false,1,PIECE,quartered
+Pork Nilaga,Fish Sauce,false,30,ML,2 tbsp
+Pork Nilaga,Black Pepper,false,,,whole peppercorns
+Pork Nilaga,Water,false,1500,ML,6 cups
+Pork Binagoongan,Pork,true,800,G,pork belly cubed
+Pork Binagoongan,Bagoong Alamang,true,80,G,sauteed shrimp paste
+Pork Binagoongan,Tomato,true,3,PIECE,chopped
+Pork Binagoongan,Eggplant,false,2,PIECE,sliced and fried
+Pork Binagoongan,Vinegar,false,30,ML,2 tbsp
+Pork Binagoongan,Brown Sugar,false,20,G,1.5 tbsp
+Pork Binagoongan,Garlic,false,25,G,minced
+Pork Binagoongan,Onion,false,1,PIECE,chopped
+Pork Binagoongan,Long Green Chili,false,2,PIECE,
+Pork Binagoongan,Cooking Oil,false,30,ML,2 tbsp
+Pork Binagoongan,Water,false,250,ML,1 cup
+Pork Humba,Pork,true,1,KG,pork belly cubed
+Pork Humba,Soy Sauce,true,80,ML,1/3 cup
+Pork Humba,Vinegar,true,60,ML,1/4 cup
+Pork Humba,Brown Sugar,true,50,G,1/4 cup
+Pork Humba,Dried Tausi,false,30,G,2 tbsp fermented black beans
+Pork Humba,Garlic,false,30,G,crushed
+Pork Humba,Onion,false,1,PIECE,chopped
+Pork Humba,Bay Leaf,false,3,PIECE,
+Pork Humba,Black Pepper,false,,,1 tsp peppercorns
+Pork Humba,Water,false,500,ML,2 cups
+Tokwa't Baboy,Pork,true,500,G,boiled and sliced
+Tokwa't Baboy,Tofu,true,2,PIECE,fried and cubed
+Tokwa't Baboy,Soy Sauce,true,60,ML,1/4 cup
+Tokwa't Baboy,Vinegar,true,120,ML,1/2 cup
+Tokwa't Baboy,Onion,false,1,PIECE,chopped
+Tokwa't Baboy,Long Green Chili,false,2,PIECE,sliced
+Tokwa't Baboy,Brown Sugar,false,15,G,1 tbsp
+Tokwa't Baboy,Cooking Oil,false,60,ML,for frying tofu
+Beef Mechado,Beef,true,1,KG,chuck cubed
+Beef Mechado,Tomato Sauce,true,250,ML,1 pouch
+Beef Mechado,Soy Sauce,true,60,ML,1/4 cup
+Beef Mechado,Calamansi,true,4,PIECE,juiced
+Beef Mechado,Potato,true,300,G,quartered
+Beef Mechado,Carrot,false,150,G,chunked
+Beef Mechado,Bell Pepper,false,1,PIECE,sliced
+Beef Mechado,Garlic,false,25,G,minced
+Beef Mechado,Onion,false,1,PIECE,chopped
+Beef Mechado,Bay Leaf,false,2,PIECE,
+Beef Mechado,Cooking Oil,false,30,ML,2 tbsp
+Beef Mechado,Water,false,750,ML,3 cups
+Beef Caldereta,Beef,true,1,KG,chuck cubed
+Beef Caldereta,Tomato Sauce,true,250,ML,1 pouch
+Beef Caldereta,Liver Spread,true,85,G,1 small can
+Beef Caldereta,Potato,true,300,G,cubed
+Beef Caldereta,Carrot,false,150,G,cubed
+Beef Caldereta,Bell Pepper,false,1,PIECE,sliced
+Beef Caldereta,Cheddar Cheese,false,50,G,grated
+Beef Caldereta,Garlic,false,25,G,minced
+Beef Caldereta,Onion,false,1,PIECE,chopped
+Beef Caldereta,Bay Leaf,false,2,PIECE,
+Beef Caldereta,Cooking Oil,false,30,ML,2 tbsp
+Beef Caldereta,Water,false,750,ML,3 cups
+Beef Nilaga,Beef,true,1,KG,beef shank or brisket
+Beef Nilaga,Potato,true,300,G,quartered
+Beef Nilaga,Corn,true,2,PIECE,halved cobs
+Beef Nilaga,Cabbage,true,250,G,quartered
+Beef Nilaga,Pechay,false,150,G,
+Beef Nilaga,Onion,false,1,PIECE,quartered
+Beef Nilaga,Fish Sauce,false,30,ML,2 tbsp
+Beef Nilaga,Black Pepper,false,,,whole peppercorns
+Beef Nilaga,Water,false,2000,ML,8 cups
+Beef Tapa,Beef,true,750,G,thinly sliced sirloin
+Beef Tapa,Soy Sauce,true,80,ML,1/3 cup
+Beef Tapa,Calamansi,true,5,PIECE,juiced
+Beef Tapa,Garlic,true,30,G,minced
+Beef Tapa,Brown Sugar,false,30,G,2 tbsp
+Beef Tapa,Egg,false,4,PIECE,fried on the side
+Beef Tapa,Tomato,false,2,PIECE,sliced on the side
+Beef Tapa,Cooking Oil,false,45,ML,for pan-frying
+Beef Tapa,Black Pepper,false,,,to taste
+Bistek Tagalog,Beef,true,750,G,thinly sliced sirloin
+Bistek Tagalog,Soy Sauce,true,80,ML,1/3 cup
+Bistek Tagalog,Calamansi,true,6,PIECE,juiced
+Bistek Tagalog,Onion,true,2,PIECE,sliced into rings
+Bistek Tagalog,Garlic,false,20,G,minced
+Bistek Tagalog,Cooking Oil,false,30,ML,2 tbsp
+Bistek Tagalog,Water,false,120,ML,1/2 cup
+Bistek Tagalog,Black Pepper,false,,,to taste
+Beef Bulalo,Beef,true,1.5,KG,beef shank with bone marrow
+Beef Bulalo,Corn,true,3,PIECE,halved cobs
+Beef Bulalo,Cabbage,true,300,G,quartered
+Beef Bulalo,Pechay,false,200,G,
+Beef Bulalo,Potato,false,250,G,quartered
+Beef Bulalo,Onion,false,1,PIECE,quartered
+Beef Bulalo,Fish Sauce,false,45,ML,3 tbsp
+Beef Bulalo,Black Pepper,false,,,whole peppercorns
+Beef Bulalo,Water,false,2500,ML,10 cups
+Paksiw na Isda,Tilapia,true,700,G,2 medium tilapia cleaned
+Paksiw na Isda,Vinegar,true,120,ML,1/2 cup
+Paksiw na Isda,Ginger,true,1,PIECE,sliced
+Paksiw na Isda,Bitter Melon,false,150,G,sliced
+Paksiw na Isda,Garlic,false,20,G,crushed
+Paksiw na Isda,Onion,false,1,PIECE,sliced
+Paksiw na Isda,Long Green Chili,false,2,PIECE,
+Paksiw na Isda,Fish Sauce,false,15,ML,1 tbsp
+Paksiw na Isda,Water,false,120,ML,1/2 cup
+Sarciadong Isda,Tilapia,true,700,G,2 medium tilapia fried
+Sarciadong Isda,Tomato,true,3,PIECE,chopped
+Sarciadong Isda,Egg,true,2,PIECE,beaten
+Sarciadong Isda,Garlic,false,20,G,minced
+Sarciadong Isda,Onion,false,1,PIECE,sliced
+Sarciadong Isda,Fish Sauce,false,15,ML,1 tbsp
+Sarciadong Isda,Cooking Oil,false,60,ML,for frying
+Sarciadong Isda,Water,false,150,ML,
+Sinigang na Bangus,Bangus,true,600,G,sliced into steaks
+Sinigang na Bangus,Tamarind Mix,true,1,PIECE,40g sachet
+Sinigang na Bangus,Tomato,true,2,PIECE,quartered
+Sinigang na Bangus,Kangkong,true,200,G,1 bunch
+Sinigang na Bangus,Radish,false,1,PIECE,sliced
+Sinigang na Bangus,Eggplant,false,1,PIECE,sliced
+Sinigang na Bangus,Onion,false,1,PIECE,quartered
+Sinigang na Bangus,Long Green Chili,false,2,PIECE,
+Sinigang na Bangus,Fish Sauce,false,30,ML,2 tbsp
+Sinigang na Bangus,Water,false,1500,ML,6 cups
+Ginataang Isda,Tilapia,true,700,G,2 medium tilapia
+Ginataang Isda,Coconut Milk,true,400,ML,1 can
+Ginataang Isda,Ginger,true,1,PIECE,sliced
+Ginataang Isda,Pechay,false,150,G,
+Ginataang Isda,Garlic,false,20,G,minced
+Ginataang Isda,Onion,false,1,PIECE,sliced
+Ginataang Isda,Vinegar,false,30,ML,2 tbsp
+Ginataang Isda,Long Green Chili,false,2,PIECE,
+Ginataang Isda,Fish Sauce,false,15,ML,1 tbsp
+Halabos na Hipon,Shrimp,true,500,G,whole fresh shrimp
+Halabos na Hipon,Garlic,true,30,G,minced
+Halabos na Hipon,Butter,false,30,G,2 tbsp
+Halabos na Hipon,Calamansi,false,3,PIECE,juiced
+Halabos na Hipon,Salt,false,,,to taste
+Inihaw na Bangus,Bangus,true,600,G,1 large butterflied bangus
+Inihaw na Bangus,Tomato,true,2,PIECE,diced
+Inihaw na Bangus,Onion,true,1,PIECE,diced
+Inihaw na Bangus,Ginger,false,1,PIECE,minced
+Inihaw na Bangus,Soy Sauce,false,30,ML,2 tbsp for dipping
+Inihaw na Bangus,Calamansi,false,3,PIECE,for dipping
+Inihaw na Bangus,Cooking Oil,false,15,ML,for brushing
+Inihaw na Bangus,Salt,false,,,to taste
+Camaron Rebosado,Shrimp,true,500,G,peeled and deveined
+Camaron Rebosado,All-Purpose Flour,true,120,G,1 cup
+Camaron Rebosado,Egg,true,1,PIECE,beaten
+Camaron Rebosado,Cornstarch,false,40,G,1/3 cup
+Camaron Rebosado,Calamansi,false,3,PIECE,for marinade
+Camaron Rebosado,Garlic,false,15,G,minced
+Camaron Rebosado,Cooking Oil,false,150,ML,for deep-frying
+Camaron Rebosado,Water,false,120,ML,cold water for batter
+Pinakbet,Squash,true,300,G,cubed
+Pinakbet,Eggplant,true,2,PIECE,sliced
+Pinakbet,String Beans,true,100,G,2-inch pieces
+Pinakbet,Bitter Melon,true,150,G,sliced
+Pinakbet,Okra,true,6,PIECE,halved
+Pinakbet,Bagoong Alamang,true,45,G,3 tbsp shrimp paste
+Pinakbet,Tomato,false,2,PIECE,quartered
+Pinakbet,Garlic,false,20,G,minced
+Pinakbet,Onion,false,1,PIECE,sliced
+Pinakbet,Cooking Oil,false,30,ML,2 tbsp
+Pinakbet,Water,false,250,ML,1 cup
+Chop Suey,Carrot,true,150,G,sliced
+Chop Suey,Cabbage,true,250,G,chopped
+Chop Suey,Bell Pepper,true,1,PIECE,sliced
+Chop Suey,Oyster Sauce,true,30,ML,2 tbsp
+Chop Suey,Soy Sauce,false,15,ML,1 tbsp
+Chop Suey,Cornstarch,false,15,G,1 tbsp for slurry
+Chop Suey,Garlic,false,20,G,minced
+Chop Suey,Onion,false,1,PIECE,sliced
+Chop Suey,Cooking Oil,false,30,ML,2 tbsp
+Chop Suey,Water,false,200,ML,
+Ginisang Sayote,Chayote,true,2,PIECE,julienned
+Ginisang Sayote,Tomato,true,2,PIECE,sliced
+Ginisang Sayote,Garlic,true,20,G,minced
+Ginisang Sayote,Onion,false,1,PIECE,sliced
+Ginisang Sayote,Cooking Oil,false,20,ML,
+Ginisang Sayote,Water,false,120,ML,1/2 cup
+Ginisang Sayote,Salt,false,,,to taste
+Ginisang Monggo,Mung Beans,true,250,G,dried green mung beans
+Ginisang Monggo,Kangkong,true,150,G,1 bunch
+Ginisang Monggo,Bitter Melon,false,100,G,thinly sliced
+Ginisang Monggo,Tomato,false,2,PIECE,chopped
+Ginisang Monggo,Garlic,false,25,G,minced
+Ginisang Monggo,Onion,false,1,PIECE,chopped
+Ginisang Monggo,Cooking Oil,false,30,ML,2 tbsp
+Ginisang Monggo,Water,false,1500,ML,6 cups
+Ginisang Monggo,Salt,false,,,to taste
+Ensaladang Talong,Eggplant,true,3,PIECE,charred and peeled
+Ensaladang Talong,Tomato,true,2,PIECE,diced
+Ensaladang Talong,Onion,true,1,PIECE,diced
+Ensaladang Talong,Vinegar,true,45,ML,3 tbsp
+Ensaladang Talong,Salt,false,,,to taste
+Ensaladang Talong,Black Pepper,false,,,to taste
+Adobong Sitaw with Tofu,String Beans,true,250,G,2-inch pieces
+Adobong Sitaw with Tofu,Tofu,true,2,PIECE,cubed and fried
+Adobong Sitaw with Tofu,Soy Sauce,true,60,ML,1/4 cup
+Adobong Sitaw with Tofu,Vinegar,true,45,ML,3 tbsp
+Adobong Sitaw with Tofu,Garlic,false,20,G,minced
+Adobong Sitaw with Tofu,Onion,false,1,PIECE,sliced
+Adobong Sitaw with Tofu,Cooking Oil,false,45,ML,for frying tofu
+Adobong Sitaw with Tofu,Water,false,120,ML,1/2 cup
+Tofu Sisig,Tofu,true,2,PIECE,finely cubed and fried
+Tofu Sisig,Onion,true,2,PIECE,chopped
+Tofu Sisig,Mayonnaise,true,45,ML,3 tbsp
+Tofu Sisig,Soy Sauce,true,30,ML,2 tbsp
+Tofu Sisig,Long Green Chili,false,2,PIECE,chopped
+Tofu Sisig,Calamansi,false,3,PIECE,juiced
+Tofu Sisig,Garlic,false,15,G,minced
+Tofu Sisig,Cooking Oil,false,60,ML,for frying tofu
+Ginisang Ampalaya,Bitter Melon,true,2,PIECE,thinly sliced
+Ginisang Ampalaya,Egg,true,3,PIECE,beaten
+Ginisang Ampalaya,Tomato,true,2,PIECE,sliced
+Ginisang Ampalaya,Garlic,false,20,G,minced
+Ginisang Ampalaya,Onion,false,1,PIECE,sliced
+Ginisang Ampalaya,Cooking Oil,false,30,ML,2 tbsp
+Ginisang Ampalaya,Salt,false,,,to taste
+Ginataang Kalabasa at Sitaw,Squash,true,400,G,cubed
+Ginataang Kalabasa at Sitaw,String Beans,true,200,G,2-inch pieces
+Ginataang Kalabasa at Sitaw,Coconut Milk,true,400,ML,1 can
+Ginataang Kalabasa at Sitaw,Ginger,false,1,PIECE,sliced
+Ginataang Kalabasa at Sitaw,Garlic,false,20,G,minced
+Ginataang Kalabasa at Sitaw,Onion,false,1,PIECE,chopped
+Ginataang Kalabasa at Sitaw,Salt,false,,,to taste
+Laing,Taro Leaves,true,150,G,dried shredded taro leaves
+Laing,Coconut Milk,true,800,ML,2 cans
+Laing,Ginger,true,1,PIECE,julienned
+Laing,Long Green Chili,false,3,PIECE,
+Laing,Lemongrass,false,1,PIECE,bruised stalk
+Laing,Garlic,false,25,G,minced
+Laing,Onion,false,1,PIECE,chopped
+Laing,Salt,false,,,to taste
+Lumpiang Gulay,Spring Roll Wrapper,true,18,PIECE,lumpia wrappers
+Lumpiang Gulay,Carrot,true,150,G,julienned
+Lumpiang Gulay,Cabbage,true,250,G,shredded
+Lumpiang Gulay,String Beans,true,100,G,thinly sliced
+Lumpiang Gulay,Soy Sauce,false,30,ML,2 tbsp
+Lumpiang Gulay,Garlic,false,20,G,minced
+Lumpiang Gulay,Onion,false,1,PIECE,chopped
+Lumpiang Gulay,Vinegar,false,60,ML,dipping sauce
+Lumpiang Gulay,Cooking Oil,false,150,ML,for deep-frying
+Pancit Canton,Pancit Canton Noodles,true,227,G,1 pack
+Pancit Canton,Chicken,true,200,G,sliced
+Pancit Canton,Carrot,true,100,G,sliced
+Pancit Canton,Cabbage,true,200,G,chopped
+Pancit Canton,Soy Sauce,true,30,ML,2 tbsp
+Pancit Canton,Oyster Sauce,false,30,ML,2 tbsp
+Pancit Canton,Calamansi,false,4,PIECE,on the side
+Pancit Canton,Garlic,false,20,G,minced
+Pancit Canton,Onion,false,1,PIECE,sliced
+Pancit Canton,Cooking Oil,false,30,ML,2 tbsp
+Pancit Canton,Water,false,500,ML,2 cups
+Pancit Palabok,Palabok Noodles,true,454,G,1 pack
+Pancit Palabok,Shrimp,true,250,G,peeled
+Pancit Palabok,Egg,true,3,PIECE,hard-boiled and sliced
+Pancit Palabok,Chicharon,false,60,G,crushed
+Pancit Palabok,Fish Sauce,false,30,ML,2 tbsp
+Pancit Palabok,Cornstarch,false,30,G,for thickening sauce
+Pancit Palabok,Annatto Powder,false,,,for color
+Pancit Palabok,Calamansi,false,4,PIECE,on the side
+Pancit Palabok,Garlic,false,25,G,minced
+Pancit Palabok,Onion,false,1,PIECE,chopped
+Pancit Palabok,Cooking Oil,false,30,ML,2 tbsp
+Pancit Palabok,Water,false,750,ML,3 cups
+Sotanghon Guisado,Sotanghon Noodles,true,200,G,mung bean vermicelli
+Sotanghon Guisado,Chicken,true,250,G,boiled and shredded
+Sotanghon Guisado,Carrot,true,100,G,julienned
+Sotanghon Guisado,Cabbage,true,150,G,shredded
+Sotanghon Guisado,Soy Sauce,true,30,ML,2 tbsp
+Sotanghon Guisado,Annatto Powder,false,,,for color
+Sotanghon Guisado,Garlic,false,20,G,minced
+Sotanghon Guisado,Onion,false,1,PIECE,sliced
+Sotanghon Guisado,Cooking Oil,false,30,ML,2 tbsp
+Sotanghon Guisado,Water,false,600,ML,2.5 cups
+Chicken Lomi,Lomi Noodles,true,500,G,fresh thick egg noodles
+Chicken Lomi,Chicken,true,250,G,sliced
+Chicken Lomi,Pork Liver,false,100,G,sliced
+Chicken Lomi,Egg,true,2,PIECE,beaten
+Chicken Lomi,Carrot,false,100,G,sliced
+Chicken Lomi,Cabbage,false,150,G,chopped
+Chicken Lomi,Soy Sauce,true,45,ML,3 tbsp
+Chicken Lomi,Cornstarch,false,25,G,for thick broth
+Chicken Lomi,Garlic,false,20,G,minced
+Chicken Lomi,Onion,false,1,PIECE,sliced
+Chicken Lomi,Cooking Oil,false,20,ML,
+Chicken Lomi,Water,false,1200,ML,5 cups

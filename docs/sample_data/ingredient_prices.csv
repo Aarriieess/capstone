@@ -27,3 +27,47 @@ Tamarind Mix,SM_CITY_SJDM,1,PIECE,15,2026-10-05,one 40 g sachet
 Calamansi,SM_CITY_SJDM,1,PIECE,2,2026-10-05,per-piece estimate; used only when calamansi replaces vinegar
 Salt,SM_CITY_SJDM,500,G,20,2026-10-05,package size 500 g; used only when salt replaces fish sauce
 Bagoong Alamang,SM_CITY_SJDM,1,PIECE,95,2026-10-05,one jar; the unit is not compatible with the recipe grams (intentional test case: cost unavailable)
+Ginger,DA_SJDM_PUBLIC_MARKET,1,KG,160,2026-10-06,SJDM market price
+Green Papaya,DA_SJDM_PUBLIC_MARKET,1,PIECE,45,2026-10-06,per medium green papaya
+Potato,DA_SJDM_PUBLIC_MARKET,1,KG,120,2026-10-06,SJDM market price
+Bell Pepper,DA_SJDM_PUBLIC_MARKET,1,PIECE,25,2026-10-06,per medium bell pepper
+Tomato Sauce,SM_CITY_SJDM,250,ML,32,2026-10-05,250 ml pouch
+Green Peas,SM_CITY_SJDM,155,G,35,2026-10-05,155 g can
+Lemongrass,DA_SJDM_PUBLIC_MARKET,1,PIECE,5,2026-10-06,per stalk
+Brown Sugar,SM_CITY_SJDM,500,G,48,2026-10-05,500 g pack
+Coconut Milk,SM_CITY_SJDM,400,ML,75,2026-10-05,400 ml can
+Curry Powder,SM_CITY_SJDM,30,G,35,2026-10-05,30 g sachet
+Elbow Macaroni,SM_CITY_SJDM,400,G,62,2026-10-05,400 g pack
+Evaporated Milk,SM_CITY_SJDM,370,ML,48,2026-10-05,370 ml can
+Rice,DA_SJDM_PUBLIC_MARKET,1,KG,54,2026-10-06,SJDM market price
+Pork Liver,DA_SJDM_PUBLIC_MARKET,1,KG,180,2026-10-06,SJDM market price
+Tofu,DA_SJDM_PUBLIC_MARKET,1,PIECE,25,2026-10-06,per 150 g block
+Liver Spread,SM_CITY_SJDM,85,G,28,2026-10-05,85 g can
+Cheddar Cheese,SM_CITY_SJDM,165,G,58,2026-10-05,165 g bar
+Pechay,DA_SJDM_PUBLIC_MARKET,1,KG,80,2026-10-06,SJDM market price
+Corn,DA_SJDM_PUBLIC_MARKET,1,PIECE,20,2026-10-06,per cob
+Tilapia,DA_SJDM_PUBLIC_MARKET,1,KG,160,2026-10-06,SJDM market price
+All-Purpose Flour,SM_CITY_SJDM,500,G,45,2026-10-05,500 g pack
+Squash,DA_SJDM_PUBLIC_MARKET,1,KG,60,2026-10-06,SJDM market price
+Bitter Melon,DA_SJDM_PUBLIC_MARKET,1,KG,110,2026-10-06,SJDM market price
+Chayote,DA_SJDM_PUBLIC_MARKET,1,PIECE,18,2026-10-06,per medium chayote
+Mung Beans,DA_SJDM_PUBLIC_MARKET,1,KG,130,2026-10-06,SJDM market price
+Taro Leaves,DA_SJDM_PUBLIC_MARKET,1,KG,120,2026-10-06,SJDM market price
+Spring Roll Wrapper,SM_CITY_SJDM,25,PIECE,45,2026-10-05,25-piece pack
+Pancit Canton Noodles,SM_CITY_SJDM,227,G,42,2026-10-05,227 g pack
+Oyster Sauce,SM_CITY_SJDM,150,ML,38,2026-10-05,150 ml bottle
+Palabok Noodles,SM_CITY_SJDM,454,G,68,2026-10-05,454 g pack
+Sotanghon Noodles,SM_CITY_SJDM,200,G,55,2026-10-05,200 g pack
+Lomi Noodles,DA_SJDM_PUBLIC_MARKET,500,G,55,2026-10-06,500 g fresh pack
+Chicharon,SM_CITY_SJDM,100,G,65,2026-10-05,100 g pack
+Cornstarch,SM_CITY_SJDM,200,G,28,2026-10-05,200 g pack
+Mayonnaise,SM_CITY_SJDM,220,ML,85,2026-10-05,220 ml pouch
+Dried Tausi,SM_CITY_SJDM,100,G,30,2026-10-05,100 g pack
+String Beans,DA_SJDM_PUBLIC_MARKET,1,KG,90,2026-10-06,SJDM market price
+Okra,DA_SJDM_PUBLIC_MARKET,1,PIECE,3,2026-10-06,per pod
+Radish,DA_SJDM_PUBLIC_MARKET,1,PIECE,25,2026-10-06,per medium radish
+Fish Sauce,SM_CITY_SJDM,350,ML,38,2026-10-05,350 ml bottle
+Cooking Oil,SM_CITY_SJDM,1000,ML,115,2026-10-05,1 L bottle
+Ginger,SM_CITY_SJDM,1,PIECE,10,2026-10-05,per thumb piece (~30 g)
+Bitter Melon,SM_CITY_SJDM,1,PIECE,20,2026-10-05,per medium ampalaya (~150 g)
+Chili Leaves,DA_SJDM_PUBLIC_MARKET,100,G,15,2026-10-06,per 100 g bundle

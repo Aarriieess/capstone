@@ -7,7 +7,7 @@ and (3) calculate estimated cost. Run:  python sample_data_check.py
 import csv, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ALLERGENS = {"FISH", "SHELLFISH", "PEANUT", "EGG", "SOY", "WHEAT"}
+ALLERGENS = {"FISH", "SHELLFISH", "PEANUT", "EGG", "SOY", "WHEAT", "MILK", "TREE_NUTS", "SESAME"}
 DIET_FLAGS = {"MEAT", "PORK", "FISH", "SHELLFISH", "EGG", "DAIRY", "HONEY", "ALCOHOL"}
 UNITS = {"G", "KG", "ML", "L", "PIECE"}
 SOURCES = ["DA_SJDM_PUBLIC_MARKET", "DA_REGION_3", "SM_CITY_SJDM"]   # priority order
