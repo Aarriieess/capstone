@@ -6,6 +6,7 @@ from app.models.enums import (
     IngredientCategory,
     MealType,
     NutritionGoal,
+    PlanStatus,
     PriceSource,
     RecipeCategory,
     Unit,
@@ -20,6 +21,7 @@ from app.models.recipes import Recipe
 from app.models.refresh_tokens import RefreshToken
 from app.models.substitutes import Substitute
 from app.models.user_preferences import UserPreferences
+from app.models.user_recipe_plans import MarketListItem, UserRecipePlan
 from app.models.users import User
 
 __all__ = [
@@ -30,12 +32,15 @@ __all__ = [
     "IngredientCategory",
     "MealType",
     "NutritionGoal",
+    "PlanStatus",
     "PriceSource",
     "RecipeCategory",
     "Unit",
     "User",
     "RefreshToken",
     "UserPreferences",
+    "UserRecipePlan",
+    "MarketListItem",
     "Ingredient",
     "IngredientDetectionLabel",
     "Recipe",

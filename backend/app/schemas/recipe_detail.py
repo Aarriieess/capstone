@@ -1,5 +1,6 @@
 from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
+from app.models.enums import RecipeCategory
 
 class SubstituteOption(BaseModel):
     substitute_ingredient_id: int
@@ -45,6 +46,7 @@ class RecipeDetailResponse(BaseModel):
     cook_time_minutes: int
     difficulty: str
     meal_type: list[str] | str
+    category: RecipeCategory | str | None = None
 
     available_ingredients: list[AdaptedIngredientItem]
     missing_core_ingredients: list[AdaptedIngredientItem]

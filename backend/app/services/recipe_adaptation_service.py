@@ -61,6 +61,7 @@ def adapt_recipe(
         cook_time_minutes=recipe.cook_time_minutes,
         difficulty=diff_val,
         meal_type=meal_val,
+        category=recipe.category.value if hasattr(recipe.category, "value") else str(recipe.category),
         available_ingredients=available,
         missing_core_ingredients=missing_core,
         missing_optional_ingredients=missing_opt,

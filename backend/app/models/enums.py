@@ -78,6 +78,7 @@ class DietFlag(StrEnum):
     HONEY = "HONEY"
     ALCOHOL = "ALCOHOL"
 
+
 class IngredientCategory(StrEnum):
     POULTRY = "POULTRY"
     PORK = "PORK"
@@ -93,3 +94,14 @@ class IngredientCategory(StrEnum):
     SPICE_HERB = "SPICE_HERB"
     OIL_FAT = "OIL_FAT"
     OTHER = "OTHER"
+
+
+class PlanStatus(StrEnum):
+    SAVED = "SAVED"
+    IN_PROGRESS = "IN_PROGRESS"
+    COMPLETED = "COMPLETED"
+
+class PlanStatus(StrEnum):
+    SAVED = "SAVED"
+    IN_PROGRESS = "IN_PROGRESS"
+    COMPLETED = "COMPLETED"

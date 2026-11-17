@@ -10,6 +10,7 @@ from app.db.base import Base
 if TYPE_CHECKING:
     from app.models.refresh_tokens import RefreshToken
     from app.models.user_preferences import UserPreferences
+    from app.models.user_recipe_plans import MarketListItem, UserRecipePlan
 
 
 class User(Base):
@@ -72,5 +73,13 @@ class User(Base):
     preferences: Mapped["UserPreferences | None"] = relationship(
         back_populates="user",
         uselist=False,
+        cascade="all, delete-orphan",
+    )
+    recipe_plans: Mapped[list["UserRecipePlan"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    market_list_items: Mapped[list["MarketListItem"]] = relationship(
+        back_populates="user",
         cascade="all, delete-orphan",
     )
