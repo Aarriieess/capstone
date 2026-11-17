@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
+import '../models/recipe_catalog.dart';
 import '../models/recipe_detail.dart';
 import '../models/recipe_match.dart';
 import 'auth_service.dart';
@@ -87,6 +88,40 @@ class RecipeService {
       } catch (_) {}
       throw Exception(errorMessage);
     }
+  }
+
+  /// Fetches the safety-filtered recipe catalog (GET /recipes/catalog).
+  Future<RecipeCatalogResponse> getCatalog({
+    String? q,
+    String? mealType,
+    String? category,
+    String? nutritionTag,
+    String sort = 'default',
+  }) async {
+    final params = <String, String>{};
+    if (q != null && q.trim().isNotEmpty) params['q'] = q.trim();
+    if (mealType != null && mealType.isNotEmpty) params['meal_type'] = mealType;
+    if (category != null && category.isNotEmpty) params['category'] = category;
+    if (nutritionTag != null && nutritionTag.isNotEmpty) params['nutrition_tag'] = nutritionTag;
+    if (sort.isNotEmpty) params['sort'] = sort;
+
+    final uri = Uri.parse('${ApiConfig.baseUrl}/recipes/catalog').replace(
+      queryParameters: params.isEmpty ? null : params,
+    );
+
+    final response = await _sendAuthorized(
+      (token) => _client.get(
+        uri,
+        headers: {'Authorization': 'Bearer $token'},
+      ).timeout(const Duration(seconds: 10)),
+    );
+
+    if (response.statusCode == 200) {
+      return RecipeCatalogResponse.fromJson(
+        jsonDecode(response.body) as Map<String, dynamic>,
+      );
+    }
+    throw Exception('Failed to load recipe catalog (${response.statusCode}).');
   }
 
   /// Fetches initial preview details for a recipe (GET /recipes/{id}).

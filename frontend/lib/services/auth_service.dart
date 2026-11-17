@@ -264,4 +264,35 @@ class AuthService {
       throw AuthException(message, statusCode: response.statusCode);
     }
   }
+
+  Future<void> deleteAccount() async {
+    var token = await _tokenStorage.getAccessToken();
+    if (token == null) {
+      throw Exception('Authentication required.');
+    }
+
+    var response = await _client.delete(
+      Uri.parse('${ApiConfig.baseUrl}/auth/me'),
+      headers: {'Authorization': 'Bearer $token'},
+    ).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 401) {
+      final refreshed = await refreshToken();
+      if (refreshed) {
+        token = await _tokenStorage.getAccessToken();
+        if (token != null) {
+          response = await _client.delete(
+            Uri.parse('${ApiConfig.baseUrl}/auth/me'),
+            headers: {'Authorization': 'Bearer $token'},
+          ).timeout(const Duration(seconds: 10));
+        }
+      }
+    }
+
+    if (response.statusCode == 204) {
+      await _tokenStorage.clearTokens();
+      return;
+    }
+    throw Exception('Failed to delete account (${response.statusCode}).');
+  }
 }

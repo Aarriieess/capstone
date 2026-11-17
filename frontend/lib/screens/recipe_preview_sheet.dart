@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/recipe_detail.dart';
+import '../services/plans_service.dart';
 import '../services/recipe_service.dart';
 
 class RecipePreviewSheet extends StatefulWidget {
@@ -1075,6 +1076,39 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
     );
   }
 
+  Future<void> _onBuyMissingPressed() async {
+    if (_detail == null) return;
+    setState(() => _isAdapting = true);
+    try {
+      final activeSubs = <int, int>{};
+      _chosenSubstitutions.forEach((riId, subId) {
+        if (subId != null) activeSubs[riId] = subId;
+      });
+
+      await PlansService().createPlan(
+        recipeId: widget.recipeId,
+        status: 'IN_PROGRESS',
+        desiredServings: _currentServings,
+        selectedSubstitutions: activeSubs,
+        availableIngredientIds: _checkedIngredientIds.toList(),
+      );
+      if (!mounted) return;
+      setState(() => _isAdapting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Added missing ingredients for ${_detail!.name} to Market List!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isAdapting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to add to Market List: ${e.toString().replaceFirst('Exception: ', '')}')),
+      );
+    }
+  }
+
   Widget _buildBottomBar(ThemeData theme) {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -1084,14 +1118,24 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
       ),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          width: double.infinity,
-          height: 48,
-          child: FilledButton.icon(
-            onPressed: _onLetsCookPressed,
-            icon: const Icon(Icons.soup_kitchen_outlined),
-            label: const Text("Let's Cook"),
-          ),
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _isAdapting ? null : _onBuyMissingPressed,
+                icon: const Icon(Icons.shopping_cart_outlined, size: 18),
+                label: const Text('Buy Missing'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: _isAdapting ? null : _onLetsCookPressed,
+                icon: const Icon(Icons.soup_kitchen_outlined),
+                label: const Text("Let's Cook"),
+              ),
+            ),
+          ],
         ),
       ),
     );

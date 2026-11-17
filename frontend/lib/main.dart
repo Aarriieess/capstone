@@ -1,11 +1,20 @@
 import 'package:flutter/material.dart';
 import 'config/api_config.dart';
+import 'models/plans.dart';
+import 'models/recipe_catalog.dart';
 import 'screens/confirmation_screen.dart';
+import 'screens/cooking_screen.dart';
 import 'screens/detection_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/market_list_screen.dart';
 import 'screens/preferences_screen.dart';
+import 'screens/profile_screen.dart';
+import 'screens/recipe_preview_sheet.dart';
+import 'screens/recipes_catalog_screen.dart';
 import 'screens/register_screen.dart';
 import 'services/auth_service.dart';
+import 'services/plans_service.dart';
+import 'services/recipe_service.dart';
 import 'services/token_storage.dart';
 
 void main() async {
@@ -104,18 +113,171 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  int _currentIndex = 0;
+  String? _catalogQuery;
+  String? _catalogMealType;
+  String? _catalogCategory;
+  String _catalogSort = 'default';
+  final List<RecipeCatalogItem> _recentlyViewed = [];
+
+  void _openCatalog({
+    String? query,
+    String? mealType,
+    String? category,
+    String sort = 'default',
+  }) {
+    setState(() {
+      _catalogQuery = query;
+      _catalogMealType = mealType;
+      _catalogCategory = category;
+      _catalogSort = sort;
+      _currentIndex = 1;
+    });
+  }
+
+  void _recordRecentlyViewed(RecipeCatalogItem item) {
+    setState(() {
+      _recentlyViewed.removeWhere((r) => r.recipeId == item.recipeId);
+      _recentlyViewed.insert(0, item);
+      if (_recentlyViewed.length > 8) {
+        _recentlyViewed.removeLast();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      _HomeTab(
+        recentlyViewed: _recentlyViewed,
+        onOpenCatalog: _openCatalog,
+        onOpenMarketList: () => setState(() => _currentIndex = 2),
+        onRecipeOpened: _recordRecentlyViewed,
+      ),
+      RecipesCatalogScreen(
+        initialQuery: _catalogQuery,
+        initialMealType: _catalogMealType,
+        initialCategory: _catalogCategory,
+        initialSort: _catalogSort,
+        onRecipeOpened: _recordRecentlyViewed,
+      ),
+      const MarketListScreen(),
+      const ProfileScreen(),
+    ];
+
+    return Scaffold(
+      body: pages[_currentIndex],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _currentIndex,
+        onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.menu_book_outlined),
+            selectedIcon: Icon(Icons.menu_book),
+            label: 'Recipes',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.shopping_basket_outlined),
+            selectedIcon: Icon(Icons.shopping_basket),
+            label: 'Market List',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeTab extends StatefulWidget {
+  final List<RecipeCatalogItem> recentlyViewed;
+  final void Function({String? query, String? mealType, String? category, String sort}) onOpenCatalog;
+  final VoidCallback onOpenMarketList;
+  final void Function(RecipeCatalogItem) onRecipeOpened;
+
+  const _HomeTab({
+    required this.recentlyViewed,
+    required this.onOpenCatalog,
+    required this.onOpenMarketList,
+    required this.onRecipeOpened,
+  });
+
+  @override
+  State<_HomeTab> createState() => _HomeTabState();
+}
+
+class _HomeTabState extends State<_HomeTab> {
+  final _searchController = TextEditingController();
+  final _recipeService = RecipeService();
+  final _plansService = PlansService();
+
   String? _displayName;
+  List<RecipeCatalogItem> _recommended = [];
+  List<RecipeCatalogItem> _popular = [];
+  UserRecipePlanModel? _activePlan;
+  bool _isLoadingFeed = true;
 
   @override
   void initState() {
     super.initState();
-    _loadDisplayName();
+    _loadHomeData();
   }
 
-  Future<void> _loadDisplayName() async {
-    final name = await AuthService().getDisplayName();
-    if (mounted && name != null && name.isNotEmpty) {
-      setState(() => _displayName = name);
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadHomeData() async {
+    try {
+      final nameFuture = AuthService().getDisplayName().catchError((_) => null);
+      final recFuture = _recipeService
+          .getCatalog(sort: 'best_for_me')
+          .then((r) => r.recipes.take(8).toList())
+          .catchError((_) => <RecipeCatalogItem>[]);
+      final popFuture = _recipeService
+          .getCatalog(sort: 'popular')
+          .then((r) => r.recipes.take(8).toList())
+          .catchError((_) => <RecipeCatalogItem>[]);
+      final activeFuture = _plansService
+          .listPlans(status: 'IN_PROGRESS')
+          .then((list) => list.isNotEmpty ? list.first : null)
+          .catchError((_) => null);
+
+      final results = await Future.wait([nameFuture, recFuture, popFuture, activeFuture]);
+      if (!mounted) return;
+      setState(() {
+        _displayName = results[0] as String?;
+        _recommended = results[1] as List<RecipeCatalogItem>;
+        _popular = results[2] as List<RecipeCatalogItem>;
+        _activePlan = results[3] as UserRecipePlanModel?;
+        _isLoadingFeed = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _isLoadingFeed = false);
+    }
+  }
+
+  Future<void> _openRecipe(RecipeCatalogItem item) async {
+    widget.onRecipeOpened(item);
+    final detail = await RecipePreviewSheet.show(
+      context,
+      recipeId: item.recipeId,
+      confirmedIngredientIds: const [],
+    );
+    if (detail != null && mounted) {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => CookingScreen(recipe: detail)),
+      );
     }
   }
 
@@ -126,10 +288,12 @@ class _HomePageState extends State<HomePage> {
         ? 'Kumusta, $_displayName!'
         : 'Welcome to SangkApp';
 
+    final featured = _recommended.isNotEmpty
+        ? _recommended.first
+        : (_popular.isNotEmpty ? _popular.first : null);
+
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
         title: const Text('SangkApp', style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
           IconButton(
@@ -137,80 +301,93 @@ class _HomePageState extends State<HomePage> {
             tooltip: 'Preferences',
             onPressed: () => Navigator.of(context).pushNamed(SakaLutoApp.preferencesRoute),
           ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Log Out',
-            onPressed: () async {
-              await AuthService().logout();
-              if (!context.mounted) return;
-              Navigator.of(context).pushReplacementNamed(SakaLutoApp.loginRoute);
-            },
-          ),
         ],
       ),
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.restaurant_menu,
-                  size: 64,
-                  color: theme.colorScheme.primary,
+        child: RefreshIndicator(
+          onRefresh: _loadHomeData,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            children: [
+              // 1. Greeting
+              Text(
+                greeting,
+                style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Discover Filipino recipes tailored to your ingredients and safety profile.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  greeting,
-                  style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 16),
+
+              // 2. Search Bar
+              TextField(
+                controller: _searchController,
+                decoration: const InputDecoration(
+                  hintText: 'Search recipes or ingredients...',
+                  prefixIcon: Icon(Icons.search),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Discover Filipino recipes based on the ingredients you have.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                textInputAction: TextInputAction.search,
+                onSubmitted: (val) => widget.onOpenCatalog(query: val),
+              ),
+              const SizedBox(height: 16),
+
+              // Ingredient Search Quick Actions
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      icon: const Icon(Icons.camera_alt_outlined),
+                      label: const Text('Scan Ingredients'),
+                      onPressed: () => Navigator.of(context).pushNamed(SakaLutoApp.detectionRoute),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 32),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    icon: const Icon(Icons.camera_alt_outlined),
-                    label: const Text('Scan Ingredients'),
-                    onPressed: () => Navigator.of(context).pushNamed(SakaLutoApp.detectionRoute),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.tonalIcon(
-                    icon: const Icon(Icons.edit_note_outlined),
-                    label: const Text('Enter Ingredients by Hand'),
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const ConfirmationScreen(
-                            initialDetections: [],
-                            isManualEntry: true,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.tonalIcon(
+                      icon: const Icon(Icons.edit_note_outlined),
+                      label: const Text('Enter Manually'),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const ConfirmationScreen(
+                              initialDetections: [],
+                              isManualEntry: true,
+                            ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.tune),
-                    label: const Text('Dietary & Nutrition Preferences'),
-                    onPressed: () => Navigator.of(context).pushNamed(SakaLutoApp.preferencesRoute),
-                  ),
-                ),
+                ],
+              ),
+
+              if (_activePlan != null) ...[
                 const SizedBox(height: 16),
-                TextButton.icon(
+                Card(
+                  color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
+                  child: ListTile(
+                    leading: Icon(Icons.shopping_basket, color: theme.colorScheme.primary),
+                    title: Text(
+                      'In Progress: ${_activePlan!.recipeName}',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text(
+                      '${_activePlan!.marketItems.where((m) => m.isChecked).length}/${_activePlan!.marketItems.length} items bought',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: widget.onOpenMarketList,
+                  ),
+                ),
+              ],
+
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
                   onPressed: () =>
                       Navigator.of(context).pushNamed(SakaLutoApp.appInfoRoute),
                   icon: const Icon(Icons.info_outline, size: 16),
@@ -219,11 +396,235 @@ class _HomePageState extends State<HomePage> {
                     foregroundColor: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
+              ),
+              const SizedBox(height: 8),
+
+              // 3. Categories
+              Text(
+                'Categories',
+                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ('Breakfast', 'BREAKFAST', null),
+                  ('Lunch', 'LUNCH', null),
+                  ('Dinner', 'DINNER', null),
+                  ('Snacks', 'MERIENDA', null),
+                  ('Chicken', null, 'CHICKEN'),
+                  ('Pork', null, 'PORK'),
+                  ('Beef', null, 'BEEF'),
+                  ('Seafood', null, 'SEAFOOD'),
+                  ('Vegetable', null, 'VEGETABLE'),
+                  ('Noodles', null, 'NOODLES'),
+                ].map((cat) {
+                  return ActionChip(
+                    label: Text(cat.$1),
+                    onPressed: () => widget.onOpenCatalog(
+                      mealType: cat.$2,
+                      category: cat.$3,
+                    ),
+                  );
+                }).toList(),
+              ),
+
+              if (_isLoadingFeed) ...[
+                const SizedBox(height: 24),
+                const Center(child: CircularProgressIndicator()),
+              ] else ...[
+                // 4. Featured Recipe
+                if (featured != null) ...[
+                  const SizedBox(height: 22),
+                  Text(
+                    'Featured Recipe',
+                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => _openRecipe(featured),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (featured.imageUrl != null)
+                            SizedBox(
+                              height: 160,
+                              width: double.infinity,
+                              child: Image.network(
+                                featured.imageUrl!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => Container(
+                                  color: theme.colorScheme.surfaceContainerHighest,
+                                  child: const Icon(Icons.restaurant, size: 48),
+                                ),
+                              ),
+                            ),
+                          Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  featured.name,
+                                  style: theme.textTheme.titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                                if (featured.description != null) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    featured.description!,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 6),
+                                Text(
+                                  '${featured.cookTimeMinutes} min • ${featured.difficulty}'
+                                  '${featured.estimatedCost != null ? " • Est. ₱${featured.estimatedCost!.toStringAsFixed(0)}" : ""}',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: theme.colorScheme.primary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+
+                // 5. Recommended Recipes
+                if (_recommended.isNotEmpty) ...[
+                  const SizedBox(height: 22),
+                  _buildHorizontalSection(
+                    theme,
+                    title: 'Recommended for You',
+                    items: _recommended,
+                    onSeeAll: () => widget.onOpenCatalog(sort: 'best_for_me'),
+                  ),
+                ],
+
+                // 6. Popular Recipes
+                if (_popular.isNotEmpty) ...[
+                  const SizedBox(height: 22),
+                  _buildHorizontalSection(
+                    theme,
+                    title: 'Popular Recipes',
+                    items: _popular,
+                    onSeeAll: () => widget.onOpenCatalog(sort: 'popular'),
+                  ),
+                ],
+
+                // 7. Recently Viewed
+                if (widget.recentlyViewed.isNotEmpty) ...[
+                  const SizedBox(height: 22),
+                  _buildHorizontalSection(
+                    theme,
+                    title: 'Recently Viewed',
+                    items: widget.recentlyViewed,
+                  ),
+                ],
               ],
-            ),
+            ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildHorizontalSection(
+    ThemeData theme, {
+    required String title,
+    required List<RecipeCatalogItem> items,
+    VoidCallback? onSeeAll,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              title,
+              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            if (onSeeAll != null)
+              TextButton(onPressed: onSeeAll, child: const Text('See All')),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 190,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (_, idx) {
+              final item = items[idx];
+              return SizedBox(
+                width: 165,
+                child: Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => _openRecipe(item),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          height: 100,
+                          width: double.infinity,
+                          child: item.imageUrl != null
+                              ? Image.network(
+                                  item.imageUrl!,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => Container(
+                                    color: theme.colorScheme.surfaceContainerHighest,
+                                    child: const Icon(Icons.restaurant),
+                                  ),
+                                )
+                              : Container(
+                                  color: theme.colorScheme.surfaceContainerHighest,
+                                  child: const Icon(Icons.restaurant),
+                                ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${item.cookTimeMinutes} min • ${item.difficulty}',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
