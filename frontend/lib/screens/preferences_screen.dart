@@ -148,16 +148,18 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       final options = await _service.getPreferenceOptions();
 
       final avoidedMap = <int, String>{};
-      try {
-        final catalog = await IngredientsService().getIngredients();
-        _allCatalogIngredients = catalog;
-        final byId = {for (final i in catalog) i.ingredientId: i.name};
-        for (final id in prefs.avoidedIngredientIds) {
-          avoidedMap[id] = byId[id] ?? 'Ingredient #$id';
-        }
-      } catch (_) {
-        for (final id in prefs.avoidedIngredientIds) {
-          avoidedMap[id] = 'Ingredient #$id';
+      if (widget.preferencesService == null) {
+        try {
+          final catalog = await IngredientsService().getIngredients();
+          _allCatalogIngredients = catalog;
+          final byId = {for (final i in catalog) i.ingredientId: i.name};
+          for (final id in prefs.avoidedIngredientIds) {
+            avoidedMap[id] = byId[id] ?? 'Ingredient #$id';
+          }
+        } catch (_) {
+          for (final id in prefs.avoidedIngredientIds) {
+            avoidedMap[id] = 'Ingredient #$id';
+          }
         }
       }
 
