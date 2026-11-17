@@ -89,7 +89,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
+        backgroundColor: Colors.white,
         title: const Text('Profile', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: _isLoading

@@ -118,7 +118,9 @@ class _MarketListScreenState extends State<MarketListScreen> {
     final allItems = _inProgressPlans.expand((p) => p.marketItems).toList();
 
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
+        backgroundColor: Colors.white,
         title: const Text('Market List', style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
           IconButton(
