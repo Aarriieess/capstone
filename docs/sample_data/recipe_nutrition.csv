@@ -1,9 +1,9 @@
 recipe,calories,protein_g,carbohydrates_g,fat_g,fiber_g,sugar_g,sodium_mg,source,source_note
-Adobong Manok,385,35,8,22,1,2,900,"MOCK DATA for development, not from iFNRI",illustrative per-serving values only
-Adobong Baboy,520,28,8,40,1,2,920,"MOCK DATA for development, not from iFNRI",illustrative per-serving values only
-Adobong Kangkong,120,4,9,8,4,2,520,"MOCK DATA for development, not from iFNRI",illustrative per-serving values only
-Sinigang na Hipon,190,24,12,4,3,5,780,"MOCK DATA for development, not from iFNRI",illustrative per-serving values only
-Daing na Bangus,340,30,2,24,0.3,0.5,450,"MOCK DATA for development, not from iFNRI",illustrative per-serving values only
-Beef Kare-Kare,480,32,14,33,4,4,1100,"MOCK DATA for development, not from iFNRI",illustrative per-serving values only
-Tortang Talong,210,11,9,15,3,4,330,"MOCK DATA for development, not from iFNRI",illustrative per-serving values only
-Pancit Bihon,360,20,48,9,3,3,880,"MOCK DATA for development, not from iFNRI",illustrative per-serving values only
+Adobong Manok,467.0,37.32,7.96,30.95,1.06,1.48,2073.8,Calculated from ingredient_nutrition.csv (USDA FDC / PH labels),Summed edible ingredient macros divided by 4 servings
+Adobong Baboy,704.6,43.98,7.96,54.12,1.06,1.48,2085.6,Calculated from ingredient_nutrition.csv (USDA FDC / PH labels),Summed edible ingredient macros divided by 4 servings
+Adobong Kangkong,87.6,5.47,9.82,3.87,3.39,1.97,1116.1,Calculated from ingredient_nutrition.csv (USDA FDC / PH labels),Summed edible ingredient macros divided by 4 servings
+Sinigang na Hipon,155.2,20.44,18.95,0.90,5.05,8.08,1534.2,Calculated from ingredient_nutrition.csv (USDA FDC / PH labels),Summed edible ingredient macros divided by 4 servings
+Daing na Bangus,536.3,36.13,6.86,39.09,0.42,0.44,127.0,Calculated from ingredient_nutrition.csv (USDA FDC / PH labels),Summed edible ingredient macros divided by 2 servings
+Beef Kare-Kare,726.5,44.55,19.67,53.74,5.72,8.59,881.3,Calculated from ingredient_nutrition.csv (USDA FDC / PH labels),Summed edible ingredient macros divided by 4 servings
+Tortang Talong,326.2,13.05,23.34,21.58,9.94,13.11,114.7,Calculated from ingredient_nutrition.csv (USDA FDC / PH labels),Summed edible ingredient macros divided by 2 servings
+Pancit Bihon,405.6,12.98,64.81,10.61,3.88,4.19,902.8,Calculated from ingredient_nutrition.csv (USDA FDC / PH labels),Summed edible ingredient macros divided by 4 servings
