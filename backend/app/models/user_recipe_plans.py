@@ -22,6 +22,7 @@ from app.db.base import Base
 from app.models.enums import PlanStatus
 
 if TYPE_CHECKING:
+    from app.models.ingredients import Ingredient
     from app.models.recipes import Recipe
     from app.models.users import User
     from app.models.market_list_item import MarketListItem

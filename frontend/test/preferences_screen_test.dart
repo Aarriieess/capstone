@@ -22,11 +22,16 @@ class FakePreferencesService extends PreferencesService {
     required List<String> allergy,
     required List<String> dietaryPattern,
     String? nutritionGoal,
+    List<int>? avoidedIngredientIds,
+    List<String>? avoidedCategories,
+    bool? privacyConsent,
   }) async {
     data = UserPreferencesData(
       allergy: allergy,
       dietaryPattern: dietaryPattern,
       nutritionGoal: nutritionGoal,
+      avoidedIngredientIds: avoidedIngredientIds ?? const [],
+      avoidedCategories: avoidedCategories ?? const [],
       hasPreferencesSet: true,
     );
     return data;

@@ -96,6 +96,7 @@ class RecipeService {
     String? mealType,
     String? category,
     String? nutritionTag,
+    double? maxBudget,
     String sort = 'default',
   }) async {
     final params = <String, String>{};
@@ -103,6 +104,7 @@ class RecipeService {
     if (mealType != null && mealType.isNotEmpty) params['meal_type'] = mealType;
     if (category != null && category.isNotEmpty) params['category'] = category;
     if (nutritionTag != null && nutritionTag.isNotEmpty) params['nutrition_tag'] = nutritionTag;
+    if (maxBudget != null && maxBudget > 0) params['max_budget'] = maxBudget.toString();
     if (sort.isNotEmpty) params['sort'] = sort;
 
     final uri = Uri.parse('${ApiConfig.baseUrl}/recipes/catalog').replace(

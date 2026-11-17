@@ -31,6 +31,7 @@ def get_recipe_catalog(
     meal_type: str | None = None,
     category: str | None = None,
     nutrition_tag: str | None = None,
+    max_budget: float | None = None,
     sort: str = "default",
 ) -> RecipeCatalogResponse:
     recipes = (
@@ -79,6 +80,10 @@ def get_recipe_catalog(
             if q_norm not in haystack:
                 continue
 
+        estimated_cost = _compute_base_cost(recipe)
+        if max_budget is not None and (estimated_cost is None or estimated_cost > max_budget):
+            continue
+
         item = RecipeCatalogItem(
             recipe_id=recipe.recipe_id,
             name=recipe.name,
@@ -91,7 +96,7 @@ def get_recipe_catalog(
             dietary_patterns=[d.value for d in (recipe.dietary_pattern or [])],
             nutrition_tags=tags,
             calories=float(recipe.nutrition.calories) if recipe.nutrition else None,
-            estimated_cost=_compute_base_cost(recipe),
+            estimated_cost=estimated_cost,
             image_url=recipe.video.thumbnail_url if recipe.video else None,
         )
 

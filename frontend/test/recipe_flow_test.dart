@@ -307,7 +307,7 @@ void main() {
 
     // Verify Start Over and Finish Cooking buttons
     expect(find.text('Start Over'), findsOneWidget);
-    expect(find.text('Finish Cooking & Return Home'), findsOneWidget);
+    expect(find.text('Finish Cooking'), findsOneWidget);
   });
 
   testWidgets('ConfirmationScreen manual entry displays quick-add chips and disables confirm until item added', (tester) async {
@@ -566,7 +566,7 @@ void main() {
     expect(find.text('RECIPE OVERVIEW'), findsOneWidget);
     expect(find.text('INGREDIENTS'), findsOneWidget);
     expect(find.text('COOKING STEPS'), findsOneWidget);
-    expect(find.text('Finish Cooking & Return Home'), findsOneWidget);
+    expect(find.text('Finish Cooking'), findsOneWidget);
   });
 }
 

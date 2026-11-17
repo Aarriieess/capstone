@@ -31,6 +31,7 @@ class _RecipesCatalogScreenState extends State<RecipesCatalogScreen> {
   final _recipeService = RecipeService();
   final _plansService = PlansService();
   final _searchController = TextEditingController();
+  final _budgetController = TextEditingController();
 
   RecipeCatalogResponse? _catalog;
   Map<int, int> _savedPlanIdByRecipe = {};
@@ -39,6 +40,8 @@ class _RecipesCatalogScreenState extends State<RecipesCatalogScreen> {
 
   String? _selectedMealType;
   String? _selectedCategory;
+  String? _selectedNutritionTag;
+  double? _maxBudget;
   String _sort = 'default';
 
   static const _mealChips = [
@@ -57,6 +60,17 @@ class _RecipesCatalogScreenState extends State<RecipesCatalogScreen> {
     ('SEAFOOD', 'Seafood'),
     ('VEGETABLE', 'Vegetable'),
     ('NOODLES', 'Noodles'),
+  ];
+
+  static const _nutritionChips = [
+    'ALL',
+    'High Protein',
+    'Low Calorie',
+    'Low Sodium',
+    'Low Carb',
+    'Low Fat',
+    'High Fiber',
+    'Low Sugar',
   ];
 
   @override
@@ -89,7 +103,26 @@ class _RecipesCatalogScreenState extends State<RecipesCatalogScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _budgetController.dispose();
     super.dispose();
+  }
+
+  void _applyBudgetFilter() {
+    final text = _budgetController.text.trim();
+    if (text.isEmpty) {
+      setState(() => _maxBudget = null);
+      _loadData();
+      return;
+    }
+    final parsed = double.tryParse(text);
+    if (parsed != null && parsed > 0) {
+      setState(() => _maxBudget = parsed);
+      _loadData();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a valid positive budget.')),
+      );
+    }
   }
 
   Future<void> _loadData() async {
@@ -104,6 +137,8 @@ class _RecipesCatalogScreenState extends State<RecipesCatalogScreen> {
           q: _searchController.text,
           mealType: _selectedMealType,
           category: _selectedCategory,
+          nutritionTag: _selectedNutritionTag,
+          maxBudget: _maxBudget,
           sort: _sort,
         ),
         _plansService.listPlans(status: 'SAVED').catchError((_) => <UserRecipePlanModel>[]),
@@ -194,23 +229,44 @@ class _RecipesCatalogScreenState extends State<RecipesCatalogScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: 'Search recipe name or ingredient...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          _loadData();
-                        },
-                      )
-                    : null,
-              ),
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => _loadData(),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: TextField(
+                    controller: _searchController,
+                    decoration: InputDecoration(
+                      hintText: 'Search recipe or ingredient...',
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _searchController.text.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear),
+                              onPressed: () {
+                                _searchController.clear();
+                                _loadData();
+                              },
+                            )
+                          : null,
+                    ),
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: (_) => _loadData(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 1,
+                  child: TextField(
+                    controller: _budgetController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      hintText: 'Max ₱',
+                      prefixIcon: Icon(Icons.payments_outlined, size: 18),
+                    ),
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _applyBudgetFilter(),
+                  ),
+                ),
+              ],
             ),
           ),
           SizedBox(
@@ -251,6 +307,29 @@ class _RecipesCatalogScreenState extends State<RecipesCatalogScreen> {
                     selected: selected,
                     onSelected: (_) {
                       setState(() => _selectedCategory = val);
+                      _loadData();
+                    },
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: _nutritionChips.map((tag) {
+                final val = tag == 'ALL' ? null : tag;
+                final selected = _selectedNutritionTag == val;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilterChip(
+                    label: Text(tag == 'ALL' ? 'All Nutrition' : tag),
+                    selected: selected,
+                    onSelected: (_) {
+                      setState(() => _selectedNutritionTag = val);
                       _loadData();
                     },
                   ),

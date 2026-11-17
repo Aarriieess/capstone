@@ -98,10 +98,11 @@ class _MarketListScreenState extends State<MarketListScreen> {
         substitutions: subs,
         finalLetsCook: true,
       );
-      await _plansService.completePlan(plan.planId);
       if (!mounted) return;
       await Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => CookingScreen(recipe: detail)),
+        MaterialPageRoute(
+          builder: (_) => CookingScreen(recipe: detail, planId: plan.planId),
+        ),
       );
       _load();
     } catch (e) {

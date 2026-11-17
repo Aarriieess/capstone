@@ -33,6 +33,7 @@ def get_all_recipes(
     meal_type: str | None = Query(default=None),
     category: str | None = Query(default=None),
     nutrition_tag: str | None = Query(default=None),
+    max_budget: float | None = Query(default=None, gt=0),
     sort: str = Query(default="default"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -44,6 +45,7 @@ def get_all_recipes(
         meal_type=meal_type,
         category=category,
         nutrition_tag=nutrition_tag,
+        max_budget=max_budget,
         sort=sort,
     )
     

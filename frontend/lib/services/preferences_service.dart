@@ -9,24 +9,41 @@ class UserPreferencesData {
   final List<String> allergy;
   final List<String> dietaryPattern;
   final String? nutritionGoal;
+  final List<int> avoidedIngredientIds;
+  final List<String> avoidedCategories;
   final bool hasPreferencesSet;
 
   UserPreferencesData({
     required this.allergy,
     required this.dietaryPattern,
     this.nutritionGoal,
+    this.avoidedIngredientIds = const [],
+    this.avoidedCategories = const [],
     this.hasPreferencesSet = false,
   });
 
   factory UserPreferencesData.fromJson(Map<String, dynamic> json) {
+    final avoidedIds = (json['avoided_ingredient_ids'] as List<dynamic>?)
+            ?.map((e) => (e as num).toInt())
+            .toList() ??
+        [];
+    final avoidedCats = (json['avoided_categories'] as List<dynamic>?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        [];
+
     final hasSet = json['allergy'] != null ||
         json['dietary_pattern'] != null ||
-        json['nutrition_goal'] != null;
+        json['nutrition_goal'] != null ||
+        avoidedIds.isNotEmpty ||
+        avoidedCats.isNotEmpty;
 
     return UserPreferencesData(
       allergy: (json['allergy'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
       dietaryPattern: (json['dietary_pattern'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
       nutritionGoal: json['nutrition_goal'] as String?,
+      avoidedIngredientIds: avoidedIds,
+      avoidedCategories: avoidedCats,
       hasPreferencesSet: hasSet,
     );
   }
@@ -36,6 +53,8 @@ class UserPreferencesData {
       'allergy': allergy,
       'dietary_pattern': dietaryPattern,
       'nutrition_goal': nutritionGoal,
+      'avoided_ingredient_ids': avoidedIngredientIds,
+      'avoided_categories': avoidedCategories,
     };
   }
 }
@@ -112,13 +131,59 @@ class PreferencesService {
     }
   }
 
+  /// Fetches preference catalog options from GET /preferences/options.
+  Future<Map<String, List<Map<String, String>>>?> getPreferenceOptions() async {
+    try {
+      final response = await _sendAuthorized(
+        (token) => _client.get(
+          Uri.parse('${ApiConfig.baseUrl}/preferences/options'),
+          headers: {'Authorization': 'Bearer $token'},
+        ).timeout(const Duration(seconds: 10)),
+      );
+      if (response.statusCode != 200) return null;
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final parsed = <String, List<Map<String, String>>>{};
+      for (final key in ['allergens', 'dietary_patterns', 'ingredient_categories', 'nutrition_goals']) {
+        final list = data[key] as List<dynamic>? ?? [];
+        parsed[key] = list.map((item) {
+          final map = item as Map<String, dynamic>;
+          return {
+            'value': map['value']?.toString() ?? '',
+            'label': map['label']?.toString() ?? '',
+            if (map['description'] != null) 'explanation': map['description'].toString(),
+          };
+        }).toList();
+      }
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Updates the current user's preferences on the backend.
   Future<UserPreferencesData> updatePreferences({
     required List<String> allergy,
     required List<String> dietaryPattern,
     String? nutritionGoal,
+    List<int>? avoidedIngredientIds,
+    List<String>? avoidedCategories,
+    bool? privacyConsent,
   }) async {
     final uri = Uri.parse('${ApiConfig.baseUrl}/me/preferences');
+    final payload = <String, dynamic>{
+      'allergy': allergy,
+      'dietary_pattern': dietaryPattern,
+      'nutrition_goal': nutritionGoal,
+    };
+    if (avoidedIngredientIds != null) {
+      payload['avoided_ingredient_ids'] = avoidedIngredientIds;
+    }
+    if (avoidedCategories != null) {
+      payload['avoided_categories'] = avoidedCategories;
+    }
+    if (privacyConsent != null) {
+      payload['privacy_consent'] = privacyConsent;
+    }
 
     final response = await _sendAuthorized(
       (token) => _client
@@ -128,11 +193,7 @@ class PreferencesService {
               'Authorization': 'Bearer $token',
               'Content-Type': 'application/json',
             },
-            body: jsonEncode({
-              'allergy': allergy,
-              'dietary_pattern': dietaryPattern,
-              'nutrition_goal': nutritionGoal,
-            }),
+            body: jsonEncode(payload),
           )
           .timeout(
             const Duration(seconds: 10),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../models/ingredient.dart';
+import '../services/ingredients_service.dart';
 import '../services/preferences_service.dart';
 import '../services/token_storage.dart';
 
@@ -45,18 +47,27 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
 
   final Set<String> _selectedAllergies = {};
   final Set<String> _selectedDietaryPatterns = {};
+  final Set<String> _selectedAvoidedCategories = {};
+  final Map<int, String> _selectedAvoidedIngredients = {};
   String? _selectedNutritionGoal;
 
-  static const List<Map<String, String>> _allergenOptions = [
+  final _avoidSearchController = TextEditingController();
+  List<Ingredient> _avoidSearchResults = [];
+  bool _isSearchingAvoid = false;
+
+  List<Map<String, String>> _allergenOptions = [
     {'value': 'FISH', 'label': 'Fish'},
     {'value': 'SHELLFISH', 'label': 'Shellfish'},
     {'value': 'PEANUT', 'label': 'Peanut'},
     {'value': 'EGG', 'label': 'Egg'},
     {'value': 'SOY', 'label': 'Soy'},
     {'value': 'WHEAT', 'label': 'Wheat'},
+    {'value': 'MILK', 'label': 'Milk'},
+    {'value': 'TREE_NUTS', 'label': 'Tree Nuts'},
+    {'value': 'SESAME', 'label': 'Sesame'},
   ];
 
-  static const List<Map<String, String>> _dietaryOptions = [
+  List<Map<String, String>> _dietaryOptions = [
     {
       'value': 'VEGETARIAN',
       'label': 'Vegetarian',
@@ -72,9 +83,35 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       'label': 'Halal-friendly',
       'explanation': 'No pork or alcohol in the listed ingredients or their substitutes. This is based on the ingredients only. It is not a halal certification, and meat and other products must be sourced and certified as halal. Check product labels, because brands vary.',
     },
+    {
+      'value': 'PESCATARIAN',
+      'label': 'Pescatarian',
+      'explanation': 'Fish and shellfish allowed; excludes meat and poultry.',
+    },
+    {
+      'value': 'PORK_FREE',
+      'label': 'Pork-free',
+      'explanation': 'Excludes all pork ingredients and pork derivatives.',
+    },
   ];
 
-  static const List<Map<String, String>> _nutritionGoalOptions = [
+  List<Map<String, String>> _categoryOptions = [
+    {'value': 'POULTRY', 'label': 'Poultry'},
+    {'value': 'PORK', 'label': 'Pork'},
+    {'value': 'BEEF', 'label': 'Beef'},
+    {'value': 'FISH', 'label': 'Fish'},
+    {'value': 'SHELLFISH', 'label': 'Shellfish'},
+    {'value': 'VEGETABLE', 'label': 'Vegetables'},
+    {'value': 'FRUIT', 'label': 'Fruits'},
+    {'value': 'DAIRY_EGG', 'label': 'Dairy & Eggs'},
+    {'value': 'LEGUME_NUT_SEED', 'label': 'Legumes, Nuts & Seeds'},
+    {'value': 'NOODLES_GRAIN', 'label': 'Noodles & Grains'},
+    {'value': 'CONDIMENT_SAUCE', 'label': 'Condiments & Sauces'},
+    {'value': 'SPICE_HERB', 'label': 'Spices & Herbs'},
+    {'value': 'OIL_FAT', 'label': 'Oils & Fats'},
+  ];
+
+  List<Map<String, String>> _nutritionGoalOptions = [
     {'value': 'BALANCED', 'label': 'Balanced'},
     {'value': 'HIGH_PROTEIN', 'label': 'High Protein'},
     {'value': 'LOW_SODIUM', 'label': 'Low Sodium'},
@@ -93,6 +130,12 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     _loadPreferences();
   }
 
+  @override
+  void dispose() {
+    _avoidSearchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadPreferences() async {
     setState(() {
       _isLoading = true;
@@ -101,13 +144,44 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
 
     try {
       final prefs = await _service.getPreferences();
+      final options = await _service.getPreferenceOptions();
+
+      final avoidedMap = <int, String>{};
+      if (prefs.avoidedIngredientIds.isNotEmpty) {
+        try {
+          final catalog = await IngredientsService().getIngredients();
+          final byId = {for (final i in catalog) i.ingredientId: i.name};
+          for (final id in prefs.avoidedIngredientIds) {
+            avoidedMap[id] = byId[id] ?? 'Ingredient #$id';
+          }
+        } catch (_) {
+          for (final id in prefs.avoidedIngredientIds) {
+            avoidedMap[id] = 'Ingredient #$id';
+          }
+        }
+      }
+
       if (!mounted) return;
       setState(() {
+        if (options != null) {
+          if ((options['allergens'] ?? []).isNotEmpty) _allergenOptions = options['allergens']!;
+          if ((options['dietary_patterns'] ?? []).isNotEmpty) _dietaryOptions = options['dietary_patterns']!;
+          if ((options['ingredient_categories'] ?? []).isNotEmpty) _categoryOptions = options['ingredient_categories']!;
+          if ((options['nutrition_goals'] ?? []).isNotEmpty) _nutritionGoalOptions = options['nutrition_goals']!;
+        }
+
         _selectedAllergies.clear();
         _selectedAllergies.addAll(prefs.allergy);
 
         _selectedDietaryPatterns.clear();
         _selectedDietaryPatterns.addAll(prefs.dietaryPattern);
+
+        _selectedAvoidedCategories.clear();
+        _selectedAvoidedCategories.addAll(prefs.avoidedCategories);
+
+        _selectedAvoidedIngredients
+          ..clear()
+          ..addAll(avoidedMap);
 
         _selectedNutritionGoal = prefs.nutritionGoal;
         _isLoading = false;
@@ -118,6 +192,28 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
         _errorMessage = e.toString().replaceAll('Exception: ', '');
         _isLoading = false;
       });
+    }
+  }
+
+  Future<void> _searchAvoidIngredients(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) {
+      setState(() {
+        _avoidSearchResults = [];
+        _isSearchingAvoid = false;
+      });
+      return;
+    }
+    setState(() => _isSearchingAvoid = true);
+    try {
+      final results = await IngredientsService().getIngredients(query: trimmed);
+      if (!mounted) return;
+      setState(() {
+        _avoidSearchResults = results.take(8).toList();
+        _isSearchingAvoid = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _isSearchingAvoid = false);
     }
   }
 
@@ -179,6 +275,9 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
         allergy: _selectedAllergies.toList(),
         dietaryPattern: _selectedDietaryPatterns.toList(),
         nutritionGoal: _selectedNutritionGoal,
+        avoidedIngredientIds: _selectedAvoidedIngredients.keys.toList(),
+        avoidedCategories: _selectedAvoidedCategories.toList(),
+        privacyConsent: true,
       );
 
       if (!mounted) return;
@@ -369,6 +468,20 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                                       _buildNutritionHeader(),
                                       const SizedBox(height: _PreferencesSpacing.descriptionToOptions),
                                       _buildNutritionGoalChips(),
+
+                                      const Divider(
+                                        color: Color(0xFFE5E7EB),
+                                        thickness: 1,
+                                        height: 36,
+                                      ),
+
+                                      // Section 4: Foods / Ingredients I Don't Like
+                                      _buildSectionHeader(
+                                        title: "Foods / Ingredients I Don't Like",
+                                        subtitle: 'Hide recipes containing whole categories or specific ingredients.',
+                                      ),
+                                      const SizedBox(height: _PreferencesSpacing.descriptionToOptions),
+                                      _buildAvoidanceSection(),
 
                                       const SizedBox(height: 16.0),
                                     ],
@@ -669,6 +782,110 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
             ),
           );
         }),
+      ],
+    );
+  }
+
+  Widget _buildAvoidanceSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Avoid Whole Categories',
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: Color(0xFF374151)),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: _PreferencesSpacing.chipSpacing,
+          runSpacing: _PreferencesSpacing.chipRunSpacing,
+          children: _categoryOptions.map((cat) {
+            final value = cat['value']!;
+            final label = cat['label']!;
+            final selected = _selectedAvoidedCategories.contains(value);
+            return FilterChip(
+              label: Text(label),
+              selected: selected,
+              onSelected: (isSel) {
+                setState(() {
+                  if (isSel) {
+                    _selectedAvoidedCategories.add(value);
+                  } else {
+                    _selectedAvoidedCategories.remove(value);
+                  }
+                });
+              },
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          'Avoid Specific Ingredients',
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: Color(0xFF374151)),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _avoidSearchController,
+          decoration: InputDecoration(
+            hintText: 'Search ingredient to avoid (e.g. Tomato, Ampalaya)...',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _avoidSearchController.text.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: () {
+                      _avoidSearchController.clear();
+                      _searchAvoidIngredients('');
+                    },
+                  )
+                : null,
+          ),
+          onChanged: _searchAvoidIngredients,
+        ),
+        if (_isSearchingAvoid)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: LinearProgressIndicator(minHeight: 2),
+          ),
+        if (_avoidSearchResults.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 6),
+            decoration: BoxDecoration(
+              border: Border.all(color: const Color(0xFFE5E7EB)),
+              borderRadius: BorderRadius.circular(10),
+              color: Colors.white,
+            ),
+            child: Column(
+              children: _avoidSearchResults.map((ing) {
+                final already = _selectedAvoidedIngredients.containsKey(ing.ingredientId);
+                return ListTile(
+                  dense: true,
+                  title: Text(ing.name),
+                  trailing: Icon(already ? Icons.check : Icons.add),
+                  onTap: () {
+                    setState(() {
+                      _selectedAvoidedIngredients[ing.ingredientId] = ing.name;
+                      _avoidSearchController.clear();
+                      _avoidSearchResults = [];
+                    });
+                  },
+                );
+              }).toList(),
+            ),
+          ),
+        if (_selectedAvoidedIngredients.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _selectedAvoidedIngredients.entries.map((entry) {
+              return InputChip(
+                label: Text(entry.value),
+                onDeleted: () {
+                  setState(() => _selectedAvoidedIngredients.remove(entry.key));
+                },
+              );
+            }).toList(),
+          ),
+        ],
       ],
     );
   }
