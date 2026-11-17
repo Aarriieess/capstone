@@ -26,6 +26,7 @@ def get_quick_add_ingredients(
 @router.get("", response_model=list[IngredientResponse])
 def get_ingredients(
     q: str | None = Query(default=None, description="Optional search term for ingredient name"),
+    limit: int = Query(default=200, ge=1, le=500),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[Ingredient]:
@@ -35,4 +36,4 @@ def get_ingredients(
         search_term = f"%{q.strip()}%"
         query = query.filter(Ingredient.name.ilike(search_term))
 
-    return query.order_by(Ingredient.name.asc()).limit(50).all()
+    return query.order_by(Ingredient.name.asc()).limit(limit).all()

@@ -284,7 +284,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       children: [
                         ListTile(
                           leading: Icon(Icons.tune, color: theme.colorScheme.primary),
-                          title: const Text('Dietary & Nutrition Preferences',
+                          title: const Text('Food & Safety Preferences',
                               style: TextStyle(fontWeight: FontWeight.w600)),
                           subtitle: const Text('Allergies, diets, goals & foods you avoid'),
                           trailing: const Icon(Icons.chevron_right),

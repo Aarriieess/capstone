@@ -355,7 +355,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
         scrolledUnderElevation: 0,
         iconTheme: const IconThemeData(color: Color(0xFF1F2937)),
         title: const Text(
-          'Dietary & Nutrition Preferences',
+          'Food & Safety Preferences',
           style: TextStyle(
             color: Color(0xFF1F2937),
             fontSize: 17,
@@ -953,32 +953,59 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
             final value = cat['value']!;
             final label = cat['label']!;
             final desc = cat['explanation'];
-            final selected = _selectedAvoidedCategories.contains(value);
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FilterChip(
-                  label: Text(label),
-                  selected: selected,
-                  onSelected: (isSel) {
-                    setState(() {
-                      if (isSel) {
-                        _selectedAvoidedCategories.add(value);
-                      } else {
-                        _selectedAvoidedCategories.remove(value);
-                      }
-                    });
-                  },
+            final isSelected = _selectedAvoidedCategories.contains(value);
+            return Material(
+              color: isSelected ? const Color(0xFFD6EAD8) : const Color(0xFFF3F4F6),
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: isSelected ? const Color(0xFF2E6930) : const Color(0xFFE5E7EB),
+                    width: 1,
+                  ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.info_outline, size: 18),
-                  tooltip: 'What $label includes',
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                  onPressed: () => _showCategoryExplanation(value, label, desc),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    InkWell(
+                      borderRadius: const BorderRadius.horizontal(left: Radius.circular(10)),
+                      onTap: () {
+                        setState(() {
+                          if (isSelected) {
+                            _selectedAvoidedCategories.remove(value);
+                          } else {
+                            _selectedAvoidedCategories.add(value);
+                          }
+                        });
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                            color: isSelected ? const Color(0xFF183B1E) : const Color(0xFF4B5563),
+                          ),
+                        ),
+                      ),
+                    ),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => _showCategoryExplanation(value, label, desc),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(2, 6, 8, 6),
+                        child: Icon(
+                          Icons.info_outline,
+                          size: 15,
+                          color: isSelected ? const Color(0xFF183B1E) : const Color(0xFF6B7280),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             );
           }).toList(),
         ),
