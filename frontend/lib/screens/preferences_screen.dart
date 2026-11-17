@@ -148,18 +148,16 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       final options = await _service.getPreferenceOptions();
 
       final avoidedMap = <int, String>{};
-      if (prefs.avoidedIngredientIds.isNotEmpty) {
-        try {
-          final catalog = await IngredientsService().getIngredients();
-          _allCatalogIngredients = catalog;
-          final byId = {for (final i in catalog) i.ingredientId: i.name};
-          for (final id in prefs.avoidedIngredientIds) {
-            avoidedMap[id] = byId[id] ?? 'Ingredient #$id';
-          }
-        } catch (_) {
-          for (final id in prefs.avoidedIngredientIds) {
-            avoidedMap[id] = 'Ingredient #$id';
-          }
+      try {
+        final catalog = await IngredientsService().getIngredients();
+        _allCatalogIngredients = catalog;
+        final byId = {for (final i in catalog) i.ingredientId: i.name};
+        for (final id in prefs.avoidedIngredientIds) {
+          avoidedMap[id] = byId[id] ?? 'Ingredient #$id';
+        }
+      } catch (_) {
+        for (final id in prefs.avoidedIngredientIds) {
+          avoidedMap[id] = 'Ingredient #$id';
         }
       }
 
@@ -800,6 +798,34 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     return match?['label'] ?? catValue;
   }
 
+  void _showCategoryExplanation(String catValue, String catLabel, String? description) {
+    final members = _allCatalogIngredients
+        .where((i) => i.category == catValue)
+        .map((i) => i.name)
+        .toList()
+      ..sort();
+    final bodyParts = <String>[
+      if (description != null && description.isNotEmpty) description,
+      if (members.isNotEmpty)
+        'Includes (${members.length}):\n${members.join(", ")}'
+      else
+        'Excludes all recipes using ingredients from this category.',
+    ];
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Category: $catLabel', style: const TextStyle(fontWeight: FontWeight.bold)),
+        content: Text(bodyParts.join('\n\n'), style: const TextStyle(fontSize: 14, height: 1.4)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Got it'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildAvoidanceSection() {
     final qLower = _avoidSearchController.text.trim().toLowerCase();
     final matchingCategoryValues = <String>{};
@@ -924,19 +950,33 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
           children: _categoryOptions.map((cat) {
             final value = cat['value']!;
             final label = cat['label']!;
+            final desc = cat['explanation'];
             final selected = _selectedAvoidedCategories.contains(value);
-            return FilterChip(
-              label: Text(label),
-              selected: selected,
-              onSelected: (isSel) {
-                setState(() {
-                  if (isSel) {
-                    _selectedAvoidedCategories.add(value);
-                  } else {
-                    _selectedAvoidedCategories.remove(value);
-                  }
-                });
-              },
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FilterChip(
+                  label: Text(label),
+                  selected: selected,
+                  onSelected: (isSel) {
+                    setState(() {
+                      if (isSel) {
+                        _selectedAvoidedCategories.add(value);
+                      } else {
+                        _selectedAvoidedCategories.remove(value);
+                      }
+                    });
+                  },
+                ),
+                IconButton(
+                  icon: const Icon(Icons.info_outline, size: 18),
+                  tooltip: 'What $label includes',
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                  onPressed: () => _showCategoryExplanation(value, label, desc),
+                ),
+              ],
             );
           }).toList(),
         ),
