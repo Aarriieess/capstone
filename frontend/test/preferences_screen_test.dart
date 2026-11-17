@@ -13,6 +13,11 @@ class FakePreferencesService extends PreferencesService {
   );
 
   @override
+  Future<Map<String, List<Map<String, String>>>?> getPreferenceOptions() async {
+    return null;
+  }
+
+  @override
   Future<UserPreferencesData> getPreferences() async {
     return data;
   }
