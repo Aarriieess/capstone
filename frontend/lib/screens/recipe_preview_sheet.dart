@@ -326,6 +326,28 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
         .join(', ');
   }
 
+  void _showAllergenExplanation(String allergen) {
+    final sources = _detail?.allergenSources[allergen] ?? const <String>[];
+    final body = sources.isNotEmpty
+        ? 'Contains $allergen from:\n• ${sources.join('\n• ')}\n\nCheck product labels, because brands and sauces vary.'
+        : 'This recipe contains $allergen in its listed ingredients or substitutes. Check product labels, because brands vary.';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: Icon(Icons.warning_amber_rounded, color: Theme.of(ctx).colorScheme.error),
+        title: Text('Allergen: $allergen'),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showDietaryExplanation(String pattern) {
     final upper = pattern.toUpperCase();
     String explanation;
@@ -415,7 +437,9 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
                             padding: const EdgeInsets.fromLTRB(20, 8, 20, 90),
                             children: [
                               _buildHeader(theme),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 12),
+                              _buildDietaryAndAllergens(theme),
+                              const SizedBox(height: 14),
                               _buildCostBanner(theme),
                               const SizedBox(height: 14),
                               _buildServingsStepper(theme),
@@ -423,8 +447,6 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
                               _buildIngredientsList(theme),
                               const SizedBox(height: 20),
                               _buildNutritionCard(theme),
-                              const SizedBox(height: 16),
-                              _buildDietaryAndAllergens(theme),
                             ],
                           ),
                           if (_isAdapting)
@@ -1019,35 +1041,43 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
         ],
         if (detail.allergens.isNotEmpty) ...[
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Icon(Icons.warning_amber_rounded, size: 16, color: theme.colorScheme.error),
-              const SizedBox(width: 4),
+              Text(
+                'Allergens: ',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: theme.colorScheme.error,
+                ),
+              ),
               Expanded(
-                child: Text(
-                  'Allergens: ${detail.allergens.join(", ")}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.error,
-                  ),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: detail.allergens.map((allergen) {
+                    return ActionChip(
+                      avatar: Icon(
+                        Icons.info_outline,
+                        size: 14,
+                        color: theme.colorScheme.error,
+                      ),
+                      label: Text(
+                        allergen,
+                        style: TextStyle(color: theme.colorScheme.error),
+                      ),
+                      side: BorderSide(
+                        color: theme.colorScheme.error.withValues(alpha: 0.45),
+                      ),
+                      backgroundColor:
+                          theme.colorScheme.errorContainer.withValues(alpha: 0.25),
+                      onPressed: () => _showAllergenExplanation(allergen),
+                      visualDensity: VisualDensity.compact,
+                    );
+                  }).toList(),
                 ),
               ),
             ],
           ),
-          if (detail.allergenSources.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            ...detail.allergenSources.entries.map(
-              (entry) => Padding(
-                padding: const EdgeInsets.only(left: 20, top: 2),
-                child: Text(
-                  '${entry.key}: ${entry.value.join(", ")}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ),
-          ],
           const SizedBox(height: 6),
         ],
         Row(

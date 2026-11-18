@@ -69,6 +69,9 @@ class SakaLutoApp extends StatelessWidget {
           centerTitle: false,
           elevation: 0,
           scrolledUnderElevation: 0,
+          shape: Border(
+            bottom: BorderSide(color: Color(0xFFE5E7EB), width: 1),
+          ),
         ),
         cardTheme: CardThemeData(
           color: Colors.white,
@@ -204,50 +207,73 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       body: pages[_currentIndex],
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: FloatingActionButton(
-        shape: const CircleBorder(),
-        tooltip: 'Scan Ingredients',
-        onPressed: () => Navigator.of(context).pushNamed(SakaLutoApp.detectionRoute),
-        child: const Icon(Icons.camera_alt, size: 28),
+      floatingActionButton: SizedBox(
+        width: 64,
+        height: 64,
+        child: FloatingActionButton(
+          backgroundColor: Colors.white,
+          foregroundColor: const Color(0xFF1B5E20),
+          elevation: 3,
+          shape: const CircleBorder(
+            side: BorderSide(color: Color(0xFF1B5E20), width: 2.5),
+          ),
+          tooltip: 'Scan Ingredients',
+          onPressed: () => Navigator.of(context).pushNamed(SakaLutoApp.detectionRoute),
+          child: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1B5E20).withValues(alpha: 0.08),
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFF1B5E20), width: 1.5),
+            ),
+            child: const Icon(Icons.camera_alt, size: 28, color: Color(0xFF1B5E20)),
+          ),
+        ),
       ),
-      bottomNavigationBar: BottomAppBar(
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 8,
-        color: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 8,
-        padding: EdgeInsets.zero,
-        height: 68,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _buildNavItem(
-              index: 0,
-              icon: Icons.home_outlined,
-              selectedIcon: Icons.home,
-              label: 'Home',
-            ),
-            _buildNavItem(
-              index: 1,
-              icon: Icons.menu_book_outlined,
-              selectedIcon: Icons.menu_book,
-              label: 'Recipes',
-            ),
-            const SizedBox(width: 48),
-            _buildNavItem(
-              index: 2,
-              icon: Icons.shopping_basket_outlined,
-              selectedIcon: Icons.shopping_basket,
-              label: 'Market List',
-              badgeCount: _marketListCount,
-            ),
-            _buildNavItem(
-              index: 3,
-              icon: Icons.person_outline,
-              selectedIcon: Icons.person,
-              label: 'Profile',
-            ),
-          ],
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          border: Border(
+            top: BorderSide(color: Color(0xFFE5E7EB), width: 1),
+          ),
+        ),
+        child: BottomAppBar(
+          shape: const CircularNotchedRectangle(),
+          notchMargin: 8,
+          color: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          padding: EdgeInsets.zero,
+          height: 68,
+          child: Row(
+            children: [
+              _buildNavItem(
+                index: 0,
+                icon: Icons.home_outlined,
+                selectedIcon: Icons.home,
+                label: 'Home',
+              ),
+              _buildNavItem(
+                index: 1,
+                icon: Icons.menu_book_outlined,
+                selectedIcon: Icons.menu_book,
+                label: 'Recipes',
+              ),
+              const SizedBox(width: 72),
+              _buildNavItem(
+                index: 2,
+                icon: Icons.shopping_basket_outlined,
+                selectedIcon: Icons.shopping_basket,
+                label: 'Market List',
+                badgeCount: _marketListCount,
+              ),
+              _buildNavItem(
+                index: 3,
+                icon: Icons.person_outline,
+                selectedIcon: Icons.person,
+                label: 'Profile',
+              ),
+            ],
+          ),
         ),
       ),
     );
