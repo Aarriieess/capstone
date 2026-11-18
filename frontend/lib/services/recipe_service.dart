@@ -95,6 +95,7 @@ class RecipeService {
     String? q,
     String? mealType,
     String? category,
+    String? difficulty,
     String? nutritionTag,
     double? maxBudget,
     String sort = 'default',
@@ -103,6 +104,9 @@ class RecipeService {
     if (q != null && q.trim().isNotEmpty) params['q'] = q.trim();
     if (mealType != null && mealType.isNotEmpty) params['meal_type'] = mealType;
     if (category != null && category.isNotEmpty) params['category'] = category;
+    if (difficulty != null && difficulty.isNotEmpty) {
+      params['difficulty'] = difficulty;
+    }
     if (nutritionTag != null && nutritionTag.isNotEmpty) params['nutrition_tag'] = nutritionTag;
     if (maxBudget != null && maxBudget > 0) params['max_budget'] = maxBudget.toString();
     if (sort.isNotEmpty) params['sort'] = sort;

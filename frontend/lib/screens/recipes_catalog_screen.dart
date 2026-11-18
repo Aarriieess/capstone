@@ -40,6 +40,7 @@ class _RecipesCatalogScreenState extends State<RecipesCatalogScreen> {
 
   String? _selectedMealType;
   String? _selectedCategory;
+  String? _selectedDifficulty;
   String? _selectedNutritionTag;
   double? _maxBudget;
   String _sort = 'default';
@@ -62,6 +63,13 @@ class _RecipesCatalogScreenState extends State<RecipesCatalogScreen> {
     ('NOODLES', 'Noodles'),
   ];
 
+  static const _difficultyChips = [
+    ('ALL', 'Any'),
+    ('EASY', 'Easy'),
+    ('MEDIUM', 'Medium'),
+    ('HARD', 'Hard'),
+  ];
+
   static const _nutritionChips = [
     'ALL',
     'High Protein',
@@ -71,6 +79,14 @@ class _RecipesCatalogScreenState extends State<RecipesCatalogScreen> {
     'Low Fat',
     'High Fiber',
     'Low Sugar',
+  ];
+
+  static const _sortOptions = [
+    ('default', 'Default'),
+    ('best_for_me', 'Best for Me'),
+    ('quickest', 'Quickest'),
+    ('price_asc', 'Price: Low to High'),
+    ('price_desc', 'Price: High to Low'),
   ];
 
   @override
@@ -107,22 +123,214 @@ class _RecipesCatalogScreenState extends State<RecipesCatalogScreen> {
     super.dispose();
   }
 
-  void _applyBudgetFilter() {
-    final text = _budgetController.text.trim();
-    if (text.isEmpty) {
-      setState(() => _maxBudget = null);
-      _loadData();
-      return;
+  int get _activeFilterCount {
+    var count = 0;
+    if (_selectedMealType != null) count++;
+    if (_selectedCategory != null) count++;
+    if (_selectedDifficulty != null) count++;
+    if (_selectedNutritionTag != null) count++;
+    if (_maxBudget != null) count++;
+    return count;
+  }
+
+  String get _currentSortLabel {
+    for (final opt in _sortOptions) {
+      if (opt.$1 == _sort) return opt.$2;
     }
-    final parsed = double.tryParse(text);
-    if (parsed != null && parsed > 0) {
-      setState(() => _maxBudget = parsed);
+    return 'Default';
+  }
+
+  void _clearAllFilters() {
+    setState(() {
+      _selectedMealType = null;
+      _selectedCategory = null;
+      _selectedDifficulty = null;
+      _selectedNutritionTag = null;
+      _maxBudget = null;
+      _budgetController.clear();
+    });
+    _loadData();
+  }
+
+  Future<void> _openFilterSheet() async {
+    var draftMeal = _selectedMealType;
+    var draftCategory = _selectedCategory;
+    var draftDifficulty = _selectedDifficulty;
+    var draftNutrition = _selectedNutritionTag;
+    final budgetCtrl = TextEditingController(
+      text: _maxBudget != null ? _maxBudget!.toStringAsFixed(0) : '',
+    );
+
+    final applied = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Filter Recipes',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            setSheetState(() {
+                              draftMeal = null;
+                              draftCategory = null;
+                              draftDifficulty = null;
+                              draftNutrition = null;
+                              budgetCtrl.clear();
+                            });
+                          },
+                          child: const Text('Reset'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text('Meal Time',
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _mealChips.map((chip) {
+                        final val = chip.$1 == 'ALL' ? null : chip.$1;
+                        return ChoiceChip(
+                          label: Text(chip.$2),
+                          selected: draftMeal == val,
+                          onSelected: (_) => setSheetState(() => draftMeal = val),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 16),
+                    Text('Dish Category',
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _categoryChips.map((chip) {
+                        final val = chip.$1 == 'ALL' ? null : chip.$1;
+                        return ChoiceChip(
+                          label: Text(chip.$2),
+                          selected: draftCategory == val,
+                          onSelected: (_) => setSheetState(() => draftCategory = val),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 16),
+                    Text('Difficulty',
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _difficultyChips.map((chip) {
+                        final val = chip.$1 == 'ALL' ? null : chip.$1;
+                        return ChoiceChip(
+                          label: Text(chip.$2),
+                          selected: draftDifficulty == val,
+                          onSelected: (_) => setSheetState(() => draftDifficulty = val),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 16),
+                    Text('Nutrition Focus',
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _nutritionChips.map((tag) {
+                        final val = tag == 'ALL' ? null : tag;
+                        return ChoiceChip(
+                          label: Text(tag == 'ALL' ? 'All Nutrition' : tag),
+                          selected: draftNutrition == val,
+                          onSelected: (_) => setSheetState(() => draftNutrition = val),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 16),
+                    Text('Max Budget (₱)',
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [100, 200, 350, 500].map((preset) {
+                        final isSelected = budgetCtrl.text.trim() == '$preset';
+                        return ChoiceChip(
+                          label: Text('Under ₱$preset'),
+                          selected: isSelected,
+                          onSelected: (selected) {
+                            setSheetState(() {
+                              budgetCtrl.text = selected ? '$preset' : '';
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: budgetCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        hintText: 'Or enter custom max budget in ₱',
+                        prefixIcon: const Icon(Icons.payments_outlined),
+                        suffixIcon: budgetCtrl.text.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear),
+                                onPressed: () => setSheetState(() => budgetCtrl.clear()),
+                              )
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton(
+                      onPressed: () => Navigator.of(ctx).pop(true),
+                      child: const Text('Apply Filters'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (applied == true && mounted) {
+      final rawBudget = budgetCtrl.text.trim();
+      final parsedBudget = rawBudget.isEmpty ? null : double.tryParse(rawBudget);
+      setState(() {
+        _selectedMealType = draftMeal;
+        _selectedCategory = draftCategory;
+        _selectedDifficulty = draftDifficulty;
+        _selectedNutritionTag = draftNutrition;
+        _maxBudget = (parsedBudget != null && parsedBudget > 0) ? parsedBudget : null;
+        _budgetController.text = _maxBudget != null ? _maxBudget!.toStringAsFixed(0) : '';
+      });
       _loadData();
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a valid positive budget.')),
-      );
     }
+    budgetCtrl.dispose();
   }
 
   Future<void> _loadData() async {
@@ -137,6 +345,7 @@ class _RecipesCatalogScreenState extends State<RecipesCatalogScreen> {
           q: _searchController.text,
           mealType: _selectedMealType,
           category: _selectedCategory,
+          difficulty: _selectedDifficulty,
           nutritionTag: _selectedNutritionTag,
           maxBudget: _maxBudget,
           sort: _sort,
@@ -203,140 +412,173 @@ class _RecipesCatalogScreenState extends State<RecipesCatalogScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final activeCount = _activeFilterCount;
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
         title: const Text('Recipes Catalog', style: TextStyle(fontWeight: FontWeight.bold)),
-        actions: [
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.sort),
-            tooltip: 'Sort recipes',
-            initialValue: _sort,
-            onSelected: (val) {
-              setState(() => _sort = val);
-              _loadData();
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'default', child: Text('Default Order')),
-              PopupMenuItem(value: 'best_for_me', child: Text('Best for Me')),
-              PopupMenuItem(value: 'quickest', child: Text('Quickest First')),
-            ],
-          ),
-        ],
       ),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: 'Search recipe or ingredient...',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          _searchController.clear();
+                          _loadData();
+                        },
+                      )
+                    : null,
+              ),
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _loadData(),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Row(
               children: [
                 Expanded(
-                  flex: 2,
-                  child: TextField(
-                    controller: _searchController,
-                    decoration: InputDecoration(
-                      hintText: 'Search recipe or ingredient...',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear),
-                              onPressed: () {
-                                _searchController.clear();
-                                _loadData();
-                              },
-                            )
+                  child: OutlinedButton.icon(
+                    onPressed: _openFilterSheet,
+                    icon: const Icon(Icons.tune, size: 18),
+                    label: Text(
+                      activeCount > 0 ? 'Filters ($activeCount)' : 'Filters',
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: activeCount > 0
+                          ? theme.colorScheme.primaryContainer.withValues(alpha: 0.45)
                           : null,
                     ),
-                    textInputAction: TextInputAction.search,
-                    onSubmitted: (_) => _loadData(),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Expanded(
-                  flex: 1,
-                  child: TextField(
-                    controller: _budgetController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      hintText: 'Max ₱',
-                      prefixIcon: Icon(Icons.payments_outlined, size: 18),
+                  child: PopupMenuButton<String>(
+                    initialValue: _sort,
+                    onSelected: (val) {
+                      setState(() => _sort = val);
+                      _loadData();
+                    },
+                    itemBuilder: (_) => _sortOptions
+                        .map((opt) => PopupMenuItem<String>(
+                              value: opt.$1,
+                              child: Row(
+                                children: [
+                                  if (_sort == opt.$1)
+                                    Icon(Icons.check, size: 16, color: theme.colorScheme.primary)
+                                  else
+                                    const SizedBox(width: 16),
+                                  const SizedBox(width: 8),
+                                  Text(opt.$2),
+                                ],
+                              ),
+                            ))
+                        .toList(),
+                    child: IgnorePointer(
+                      child: OutlinedButton.icon(
+                        onPressed: () {},
+                        icon: const Icon(Icons.swap_vert, size: 18),
+                        label: Text(
+                          _currentSortLabel,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ),
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _applyBudgetFilter(),
                   ),
                 ),
               ],
             ),
           ),
-          SizedBox(
-            height: 40,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: _mealChips.map((chip) {
-                final val = chip.$1 == 'ALL' ? null : chip.$1;
-                final selected = _selectedMealType == val;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(chip.$2),
-                    selected: selected,
-                    onSelected: (_) {
-                      setState(() => _selectedMealType = val);
-                      _loadData();
-                    },
+          if (activeCount > 0)
+            SizedBox(
+              height: 40,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  if (_selectedMealType != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: InputChip(
+                        label: Text(_mealChips
+                            .firstWhere((c) => c.$1 == _selectedMealType,
+                                orElse: () => (_selectedMealType!, _selectedMealType!))
+                            .$2),
+                        onDeleted: () {
+                          setState(() => _selectedMealType = null);
+                          _loadData();
+                        },
+                      ),
+                    ),
+                  if (_selectedCategory != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: InputChip(
+                        label: Text(_categoryChips
+                            .firstWhere((c) => c.$1 == _selectedCategory,
+                                orElse: () => (_selectedCategory!, _selectedCategory!))
+                            .$2),
+                        onDeleted: () {
+                          setState(() => _selectedCategory = null);
+                          _loadData();
+                        },
+                      ),
+                    ),
+                  if (_selectedDifficulty != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: InputChip(
+                        label: Text(_difficultyChips
+                            .firstWhere((c) => c.$1 == _selectedDifficulty,
+                                orElse: () => (_selectedDifficulty!, _selectedDifficulty!))
+                            .$2),
+                        onDeleted: () {
+                          setState(() => _selectedDifficulty = null);
+                          _loadData();
+                        },
+                      ),
+                    ),
+                  if (_selectedNutritionTag != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: InputChip(
+                        label: Text(_selectedNutritionTag!),
+                        onDeleted: () {
+                          setState(() => _selectedNutritionTag = null);
+                          _loadData();
+                        },
+                      ),
+                    ),
+                  if (_maxBudget != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: InputChip(
+                        label: Text('Max ₱${_maxBudget!.toStringAsFixed(0)}'),
+                        onDeleted: () {
+                          setState(() {
+                            _maxBudget = null;
+                            _budgetController.clear();
+                          });
+                          _loadData();
+                        },
+                      ),
+                    ),
+                  TextButton(
+                    onPressed: _clearAllFilters,
+                    child: const Text('Clear all'),
                   ),
-                );
-              }).toList(),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          SizedBox(
-            height: 40,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: _categoryChips.map((chip) {
-                final val = chip.$1 == 'ALL' ? null : chip.$1;
-                final selected = _selectedCategory == val;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: FilterChip(
-                    label: Text(chip.$2),
-                    selected: selected,
-                    onSelected: (_) {
-                      setState(() => _selectedCategory = val);
-                      _loadData();
-                    },
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-          const SizedBox(height: 6),
-          SizedBox(
-            height: 40,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: _nutritionChips.map((tag) {
-                final val = tag == 'ALL' ? null : tag;
-                final selected = _selectedNutritionTag == val;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: FilterChip(
-                    label: Text(tag == 'ALL' ? 'All Nutrition' : tag),
-                    selected: selected,
-                    onSelected: (_) {
-                      setState(() => _selectedNutritionTag = val);
-                      _loadData();
-                    },
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
           if (_catalog != null && _catalog!.excludedSafetyCount > 0)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

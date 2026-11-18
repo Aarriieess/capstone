@@ -125,12 +125,36 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  final _plansService = PlansService();
+  final _tokenStorage = TokenStorage();
   int _currentIndex = 0;
+  int _marketListCount = 0;
   String? _catalogQuery;
   String? _catalogMealType;
   String? _catalogCategory;
   String _catalogSort = 'default';
   final List<RecipeCatalogItem> _recentlyViewed = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshMarketListCount();
+  }
+
+  Future<void> _refreshMarketListCount() async {
+    try {
+      final token = await _tokenStorage.getAccessToken();
+      if (token == null || token.isEmpty) {
+        if (mounted) setState(() => _marketListCount = 0);
+        return;
+      }
+      final items = await _plansService.listMarketItems();
+      if (!mounted) return;
+      setState(() => _marketListCount = items.length);
+    } catch (_) {
+      // Keep badge silent when offline or unauthenticated.
+    }
+  }
 
   void _openCatalog({
     String? query,
@@ -181,24 +205,35 @@ class _HomePageState extends State<HomePage> {
       body: pages[_currentIndex],
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
-        onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
-        destinations: const [
-          NavigationDestination(
+        onDestinationSelected: (idx) {
+          setState(() => _currentIndex = idx);
+          _refreshMarketListCount();
+        },
+        destinations: [
+          const NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home),
             label: 'Home',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.menu_book_outlined),
             selectedIcon: Icon(Icons.menu_book),
             label: 'Recipes',
           ),
           NavigationDestination(
-            icon: Icon(Icons.shopping_basket_outlined),
-            selectedIcon: Icon(Icons.shopping_basket),
+            icon: Badge.count(
+              count: _marketListCount,
+              isLabelVisible: _marketListCount > 0,
+              child: const Icon(Icons.shopping_basket_outlined),
+            ),
+            selectedIcon: Badge.count(
+              count: _marketListCount,
+              isLabelVisible: _marketListCount > 0,
+              child: const Icon(Icons.shopping_basket),
+            ),
             label: 'Market List',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
             label: 'Profile',
@@ -396,51 +431,15 @@ class _HomeTabState extends State<_HomeTab> {
                 ),
               ],
 
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: () =>
-                      Navigator.of(context).pushNamed(SakaLutoApp.appInfoRoute),
-                  icon: const Icon(Icons.info_outline, size: 16),
-                  label: const Text('App Information'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: theme.colorScheme.onSurfaceVariant,
-                  ),
+              // 3. Jump Back In (Recently Viewed)
+              if (widget.recentlyViewed.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                _buildHorizontalSection(
+                  theme,
+                  title: 'Jump Back In',
+                  items: widget.recentlyViewed,
                 ),
-              ),
-              const SizedBox(height: 8),
-
-              // 3. Categories
-              Text(
-                'Categories',
-                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ('Breakfast', 'BREAKFAST', null),
-                  ('Lunch', 'LUNCH', null),
-                  ('Dinner', 'DINNER', null),
-                  ('Snacks', 'MERIENDA', null),
-                  ('Chicken', null, 'CHICKEN'),
-                  ('Pork', null, 'PORK'),
-                  ('Beef', null, 'BEEF'),
-                  ('Seafood', null, 'SEAFOOD'),
-                  ('Vegetable', null, 'VEGETABLE'),
-                  ('Noodles', null, 'NOODLES'),
-                ].map((cat) {
-                  return ActionChip(
-                    label: Text(cat.$1),
-                    onPressed: () => widget.onOpenCatalog(
-                      mealType: cat.$2,
-                      category: cat.$3,
-                    ),
-                  );
-                }).toList(),
-              ),
+              ],
 
               if (_isLoadingFeed) ...[
                 const SizedBox(height: 24),
@@ -532,16 +531,6 @@ class _HomeTabState extends State<_HomeTab> {
                     title: 'Popular Recipes',
                     items: _popular,
                     onSeeAll: () => widget.onOpenCatalog(sort: 'popular'),
-                  ),
-                ],
-
-                // 7. Recently Viewed
-                if (widget.recentlyViewed.isNotEmpty) ...[
-                  const SizedBox(height: 22),
-                  _buildHorizontalSection(
-                    theme,
-                    title: 'Recently Viewed',
-                    items: widget.recentlyViewed,
                   ),
                 ],
               ],

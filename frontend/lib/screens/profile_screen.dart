@@ -20,7 +20,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String? _displayName;
   List<UserRecipePlanModel> _favorites = [];
   List<UserRecipePlanModel> _history = [];
-  bool _isLoading = true;
 
   @override
   void initState() {
@@ -29,7 +28,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _isLoading = true);
     try {
       final results = await Future.wait([
         _authService.getDisplayName(),
@@ -41,10 +39,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _displayName = results[0] as String?;
         _favorites = results[1] as List<UserRecipePlanModel>;
         _history = results[2] as List<UserRecipePlanModel>;
-        _isLoading = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+      // Keep cached/default empty counts when offline.
     }
   }
 
@@ -234,13 +231,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         backgroundColor: Colors.white,
         title: const Text('Profile', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
@@ -305,6 +300,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           subtitle: Text('${_history.length} completed dish(es)'),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: _showHistorySheet,
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
+                          leading: Icon(Icons.info_outline, color: theme.colorScheme.primary),
+                          title: const Text('App Information', style: TextStyle(fontWeight: FontWeight.w600)),
+                          subtitle: const Text('API configuration & app details'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.of(context).pushNamed('/app-info'),
                         ),
                       ],
                     ),

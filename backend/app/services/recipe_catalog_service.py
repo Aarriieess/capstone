@@ -30,6 +30,7 @@ def get_recipe_catalog(
     q: str | None = None,
     meal_type: str | None = None,
     category: str | None = None,
+    difficulty: str | None = None,
     nutrition_tag: str | None = None,
     max_budget: float | None = None,
     sort: str = "default",
@@ -55,6 +56,7 @@ def get_recipe_catalog(
     q_norm = q.strip().lower() if q and q.strip() else None
     meal_norm = meal_type.strip().upper() if meal_type and meal_type.strip() else None
     cat_norm = category.strip().upper() if category and category.strip() else None
+    diff_norm = difficulty.strip().upper() if difficulty and difficulty.strip() else None
     tag_norm = nutrition_tag.strip().lower() if nutrition_tag and nutrition_tag.strip() else None
 
     for recipe in recipes:
@@ -65,11 +67,14 @@ def get_recipe_catalog(
 
         recipe_meals = [m.value for m in (recipe.meal_type or [])]
         recipe_cat = recipe.category.value if hasattr(recipe.category, "value") else str(recipe.category)
+        recipe_diff = recipe.difficulty.value if hasattr(recipe.difficulty, "value") else str(recipe.difficulty)
         tags = get_nutrition_tags(recipe.nutrition)
 
         if meal_norm and meal_norm not in recipe_meals:
             continue
         if cat_norm and recipe_cat.upper() != cat_norm:
+            continue
+        if diff_norm and recipe_diff.upper() != diff_norm:
             continue
         if tag_norm and not any(t.lower() == tag_norm for t in tags):
             continue
@@ -102,6 +107,17 @@ def get_recipe_catalog(
 
         if sort == "quickest":
             order_key = (recipe.cook_time_minutes, recipe.recipe_id)
+        elif sort == "price_asc":
+            order_key = (
+                estimated_cost if estimated_cost is not None else float("inf"),
+                recipe.recipe_id,
+            )
+        elif sort == "price_desc":
+            order_key = (
+                0 if estimated_cost is not None else 1,
+                -(estimated_cost if estimated_cost is not None else 0.0),
+                recipe.recipe_id,
+            )
         elif sort == "best_for_me":
             n_score = calculate_nutrition_score(recipe.nutrition, nutrition_goal)
             order_key = (-n_score, random.random())

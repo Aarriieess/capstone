@@ -9,6 +9,10 @@ void main() {
     expect(find.text('Welcome to SangkApp'), findsOneWidget);
     expect(find.text('Scan Ingredients'), findsOneWidget);
 
+    await tester.tap(find.text('Profile'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
     await tester.tap(find.text('App Information'));
     await tester.pumpAndSettle();
 
