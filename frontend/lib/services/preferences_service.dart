@@ -97,8 +97,8 @@ class PreferencesService {
     return response;
   }
 
-  /// Fetches the current user's preferences from the backend.
-  Future<UserPreferencesData> getPreferences() async {
+  /// Fetches the current user's preferences, or returns null when not yet created (404).
+  Future<UserPreferencesData?> getPreferencesOrNull() async {
     final uri = Uri.parse('${ApiConfig.baseUrl}/me/preferences');
 
     final response = await _sendAuthorized(
@@ -119,16 +119,30 @@ class PreferencesService {
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       return UserPreferencesData.fromJson(data);
-    } else {
-      String errorMessage = 'Failed to load preferences (${response.statusCode}).';
-      try {
-        final errorData = jsonDecode(response.body);
-        if (errorData is Map && errorData.containsKey('detail')) {
-          errorMessage = errorData['detail'].toString();
-        }
-      } catch (_) {}
-      throw Exception(errorMessage);
     }
+    if (response.statusCode == 404) {
+      return null;
+    }
+
+    String errorMessage = 'Failed to load preferences (${response.statusCode}).';
+    try {
+      final errorData = jsonDecode(response.body);
+      if (errorData is Map && errorData.containsKey('detail')) {
+        errorMessage = errorData['detail'].toString();
+      }
+    } catch (_) {}
+    throw Exception(errorMessage);
+  }
+
+  /// Fetches the current user's preferences from the backend.
+  Future<UserPreferencesData> getPreferences() async {
+    final prefs = await getPreferencesOrNull();
+    return prefs ??
+        UserPreferencesData(
+          allergy: [],
+          dietaryPattern: [],
+          hasPreferencesSet: false,
+        );
   }
 
   /// Fetches preference catalog options from GET /preferences/options.

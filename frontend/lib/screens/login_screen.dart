@@ -52,9 +52,9 @@ class _LoginScreenState extends State<LoginScreen> {
       }
 
       try {
-        final prefs = await PreferencesService().getPreferences();
+        final prefs = await PreferencesService().getPreferencesOrNull();
         if (!mounted) return;
-        if (prefs.hasPreferencesSet) {
+        if (prefs != null) {
           await tokenStorage.setOnboardingCompleted(true);
           if (!mounted) return;
           Navigator.of(context).pushReplacementNamed('/');

@@ -16,6 +16,7 @@ class RecipeCatalogItem(BaseModel):
     calories: float | None = None
     estimated_cost: float | None = None
     image_url: str | None = None
+    recommendation_reason: str | None = None
 
 
 class RecipeCatalogResponse(BaseModel):

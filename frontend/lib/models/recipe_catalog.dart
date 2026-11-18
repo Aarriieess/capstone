@@ -12,6 +12,7 @@ class RecipeCatalogItem {
   final double? calories;
   final double? estimatedCost;
   final String? imageUrl;
+  final String? recommendationReason;
 
   const RecipeCatalogItem({
     required this.recipeId,
@@ -27,6 +28,7 @@ class RecipeCatalogItem {
     this.calories,
     this.estimatedCost,
     this.imageUrl,
+    this.recommendationReason,
   });
 
   factory RecipeCatalogItem.fromJson(Map<String, dynamic> json) {
@@ -46,6 +48,7 @@ class RecipeCatalogItem {
       calories: (json['calories'] as num?)?.toDouble(),
       estimatedCost: (json['estimated_cost'] as num?)?.toDouble(),
       imageUrl: json['image_url'] as String?,
+      recommendationReason: json['recommendation_reason'] as String?,
     );
   }
 }

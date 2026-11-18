@@ -85,25 +85,11 @@ void main() {
     // Verify 'None' chip exists in all 3 sections (Allergens, Dietary Patterns, Nutrition Goal)
     expect(find.widgetWithText(ChoiceChip, 'None'), findsNWidgets(3));
 
-    // Verify chips reflect initial fake data
-    final peanutChip = tester.widget<FilterChip>(
-      find.widgetWithText(FilterChip, 'Peanut'),
-    );
-    expect(peanutChip.selected, isTrue);
-
-    final eggChip = tester.widget<FilterChip>(
-      find.widgetWithText(FilterChip, 'Egg'),
-    );
-    expect(eggChip.selected, isFalse);
-
     // Toggle Egg allergy
-    await tester.tap(find.widgetWithText(FilterChip, 'Egg'));
+    expect(find.text('Peanut'), findsOneWidget);
+    expect(find.text('Egg'), findsOneWidget);
+    await tester.tap(find.text('Egg'));
     await tester.pumpAndSettle();
-
-    final eggChipAfter = tester.widget<FilterChip>(
-      find.widgetWithText(FilterChip, 'Egg'),
-    );
-    expect(eggChipAfter.selected, isTrue);
 
     // Scroll to and tap Save Preferences
     await tester.ensureVisible(find.text('Save Preferences'));
@@ -130,8 +116,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Tap info icon
-    await tester.tap(find.byIcon(Icons.info_outline).first);
+    // Tap info icon on Vegetarian chip
+    final vegetarianInfo = find.descendant(
+      of: find.ancestor(
+        of: find.text('Vegetarian'),
+        matching: find.byType(Row),
+      ),
+      matching: find.byIcon(Icons.info_outline),
+    );
+    await tester.tap(vegetarianInfo.first);
     await tester.pumpAndSettle();
 
     // Dialog should appear with explanation

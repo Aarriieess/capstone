@@ -89,6 +89,17 @@ def get_recipe_catalog(
         if max_budget is not None and (estimated_cost is None or estimated_cost > max_budget):
             continue
 
+        recommendation_reason: str | None = None
+        if sort == "best_for_me":
+            if nutrition_goal:
+                goal_raw = nutrition_goal.value if hasattr(nutrition_goal, "value") else str(nutrition_goal)
+                goal_label = goal_raw.replace("_", " ").title()
+                recommendation_reason = f"Matches your {goal_label} goal"
+            elif tags:
+                recommendation_reason = f"Safe for you • {tags[0]}"
+            else:
+                recommendation_reason = "Safe for your diet & allergies"
+
         item = RecipeCatalogItem(
             recipe_id=recipe.recipe_id,
             name=recipe.name,
@@ -103,6 +114,7 @@ def get_recipe_catalog(
             calories=float(recipe.nutrition.calories) if recipe.nutrition else None,
             estimated_cost=estimated_cost,
             image_url=recipe.video.thumbnail_url if recipe.video else None,
+            recommendation_reason=recommendation_reason,
         )
 
         if sort == "quickest":

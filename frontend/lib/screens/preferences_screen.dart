@@ -57,16 +57,64 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   bool _isSearchingAvoid = false;
 
   List<Map<String, String>> _allergenOptions = [
-    {'value': 'FISH', 'label': 'Fish'},
-    {'value': 'SHELLFISH', 'label': 'Shellfish'},
-    {'value': 'PEANUT', 'label': 'Peanut'},
-    {'value': 'EGG', 'label': 'Egg'},
-    {'value': 'SOY', 'label': 'Soy'},
-    {'value': 'WHEAT', 'label': 'Wheat'},
-    {'value': 'MILK', 'label': 'Milk'},
-    {'value': 'TREE_NUTS', 'label': 'Tree Nuts'},
-    {'value': 'SESAME', 'label': 'Sesame'},
+    {
+      'value': 'FISH',
+      'label': 'Fish',
+      'explanation': 'Excludes recipes with fish, fish sauce (patis), bagoong isda, or fish-based broths.',
+    },
+    {
+      'value': 'SHELLFISH',
+      'label': 'Shellfish',
+      'explanation': 'Excludes shrimp, crab, squid, mussels, oysters, and shrimp paste (bagoong alamang).',
+    },
+    {
+      'value': 'PEANUT',
+      'label': 'Peanut',
+      'explanation': 'Excludes peanuts, peanut butter, and peanut-based sauces such as Kare-Kare.',
+    },
+    {
+      'value': 'EGG',
+      'label': 'Egg',
+      'explanation': 'Excludes chicken/duck eggs, salted egg, and egg-based noodles or coatings.',
+    },
+    {
+      'value': 'SOY',
+      'label': 'Soy',
+      'explanation': 'Excludes soy sauce (toyo), tofu, tokwa, miso, and soy-based seasonings.',
+    },
+    {
+      'value': 'WHEAT',
+      'label': 'Wheat',
+      'explanation': 'Excludes wheat flour, breading, soy sauce with wheat, and wheat noodles (canton/miki).',
+    },
+    {
+      'value': 'MILK',
+      'label': 'Milk',
+      'explanation': 'Excludes dairy milk, evaporated/condensed milk, butter, cream, and cheese.',
+    },
+    {
+      'value': 'TREE_NUTS',
+      'label': 'Tree Nuts',
+      'explanation': 'Excludes cashews, almonds, walnuts, and other tree nuts.',
+    },
+    {
+      'value': 'SESAME',
+      'label': 'Sesame',
+      'explanation': 'Excludes sesame seeds and sesame oil.',
+    },
   ];
+
+  static const Map<String, String> _defaultAllergenExplanations = {
+    'FISH': 'Excludes recipes with fish, fish sauce (patis), bagoong isda, or fish-based broths.',
+    'SHELLFISH': 'Excludes shrimp, crab, squid, mussels, oysters, and shrimp paste (bagoong alamang).',
+    'PEANUT': 'Excludes peanuts, peanut butter, and peanut-based sauces such as Kare-Kare.',
+    'EGG': 'Excludes chicken/duck eggs, salted egg, and egg-based noodles or coatings.',
+    'SOY': 'Excludes soy sauce (toyo), tofu, tokwa, miso, and soy-based seasonings.',
+    'WHEAT': 'Excludes wheat flour, breading, soy sauce with wheat, and wheat noodles (canton/miki).',
+    'MILK': 'Excludes dairy milk, evaporated/condensed milk, butter, cream, and cheese.',
+    'TREE_NUTS': 'Excludes cashews, almonds, walnuts, and other tree nuts.',
+    'SESAME': 'Excludes sesame seeds and sesame oil.',
+  };
 
   List<Map<String, String>> _dietaryOptions = [
     {
@@ -439,11 +487,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      // Safety notice banner
-                                      _buildSafetyNotice(),
-                                      const SizedBox(height: _PreferencesSpacing.sectionSpacing),
-
-                                      // Section 1: Allergens
+                                      // Section 1: Allergens (immediately visible)
                                       _buildSectionHeader(
                                         title: 'Allergens to Avoid',
                                         subtitle: 'Recipes containing these will never be suggested.',
@@ -458,13 +502,16 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                                         height: 36,
                                       ),
 
-                                      // Section 2: Dietary Patterns
+                                      // Section 2: Dietary Patterns (immediately visible)
                                       _buildSectionHeader(
                                         title: 'Dietary Patterns',
                                         subtitle: 'Choose the dietary patterns you follow.',
                                       ),
                                       const SizedBox(height: _PreferencesSpacing.descriptionToOptions),
                                       _buildDietaryChips(),
+
+                                      const SizedBox(height: _PreferencesSpacing.sectionSpacing),
+                                      _buildSafetyNotice(),
 
                                       // Divider between Section 2 and Section 3
                                       const Divider(
@@ -660,38 +707,61 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
         ..._allergenOptions.map((opt) {
           final val = opt['value']!;
           final isSelected = _selectedAllergies.contains(val);
-          return FilterChip(
-            showCheckmark: false,
-            visualDensity: VisualDensity.compact,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: BorderSide(
-                color: isSelected ? const Color(0xFF2E6930) : const Color(0xFFE5E7EB),
-                width: 1,
+          final explanation = opt['explanation'] ??
+              _defaultAllergenExplanations[val] ??
+              'Excludes recipes containing ${opt['label']!.toLowerCase()} ingredients or substitutes.';
+          return Material(
+            color: isSelected ? const Color(0xFFD6EAD8) : const Color(0xFFF3F4F6),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: isSelected ? const Color(0xFF2E6930) : const Color(0xFFE5E7EB),
+                  width: 1,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  InkWell(
+                    borderRadius: const BorderRadius.horizontal(left: Radius.circular(10)),
+                    onTap: () {
+                      setState(() {
+                        if (isSelected) {
+                          _selectedAllergies.remove(val);
+                        } else {
+                          _selectedAllergies.add(val);
+                        }
+                      });
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+                      child: Text(
+                        opt['label']!,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                          color: isSelected ? const Color(0xFF183B1E) : const Color(0xFF4B5563),
+                        ),
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => _showDietaryExplanation(opt['label']!, explanation),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(2, 6, 8, 6),
+                      child: Icon(
+                        Icons.info_outline,
+                        size: 15,
+                        color: isSelected ? const Color(0xFF183B1E) : const Color(0xFF6B7280),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            backgroundColor: const Color(0xFFF3F4F6),
-            selectedColor: const Color(0xFFD6EAD8),
-            labelPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-            label: Text(
-              opt['label']!,
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                color: isSelected ? const Color(0xFF183B1E) : const Color(0xFF4B5563),
-              ),
-            ),
-            selected: isSelected,
-            onSelected: (selected) {
-              setState(() {
-                if (selected) {
-                  _selectedAllergies.add(val);
-                } else {
-                  _selectedAllergies.remove(val);
-                }
-              });
-            },
           );
         }),
       ],
@@ -798,34 +868,6 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   String _categoryLabel(String catValue) {
     final match = _categoryOptions.where((c) => c['value'] == catValue).firstOrNull;
     return match?['label'] ?? catValue;
-  }
-
-  void _showCategoryExplanation(String catValue, String catLabel, String? description) {
-    final members = _allCatalogIngredients
-        .where((i) => i.category == catValue)
-        .map((i) => i.name)
-        .toList()
-      ..sort();
-    final bodyParts = <String>[
-      if (description != null && description.isNotEmpty) description,
-      if (members.isNotEmpty)
-        'Includes (${members.length}):\n${members.join(", ")}'
-      else
-        'Excludes all recipes using ingredients from this category.',
-    ];
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Category: $catLabel', style: const TextStyle(fontWeight: FontWeight.bold)),
-        content: Text(bodyParts.join('\n\n'), style: const TextStyle(fontSize: 14, height: 1.4)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Got it'),
-          ),
-        ],
-      ),
-    );
   }
 
   Widget _buildAvoidanceSection() {
@@ -940,93 +982,35 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
               ],
             ),
           ),
-        const SizedBox(height: 16),
-        const Text(
-          'Avoid Whole Categories',
-          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: Color(0xFF374151)),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: _PreferencesSpacing.chipSpacing,
-          runSpacing: _PreferencesSpacing.chipRunSpacing,
-          children: _categoryOptions.map((cat) {
-            final value = cat['value']!;
-            final label = cat['label']!;
-            final desc = cat['explanation'];
-            final isSelected = _selectedAvoidedCategories.contains(value);
-            return Material(
-              color: isSelected ? const Color(0xFFD6EAD8) : const Color(0xFFF3F4F6),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: isSelected ? const Color(0xFF2E6930) : const Color(0xFFE5E7EB),
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    InkWell(
-                      borderRadius: const BorderRadius.horizontal(left: Radius.circular(10)),
-                      onTap: () {
-                        setState(() {
-                          if (isSelected) {
-                            _selectedAvoidedCategories.remove(value);
-                          } else {
-                            _selectedAvoidedCategories.add(value);
-                          }
-                        });
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
-                        child: Text(
-                          label,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                            color: isSelected ? const Color(0xFF183B1E) : const Color(0xFF4B5563),
-                          ),
-                        ),
-                      ),
-                    ),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(10),
-                      onTap: () => _showCategoryExplanation(value, label, desc),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(2, 6, 8, 6),
-                        child: Icon(
-                          Icons.info_outline,
-                          size: 15,
-                          color: isSelected ? const Color(0xFF183B1E) : const Color(0xFF6B7280),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }).toList(),
-        ),
-        if (_selectedAvoidedIngredients.isNotEmpty) ...[
+        if (_selectedAvoidedCategories.isNotEmpty || _selectedAvoidedIngredients.isNotEmpty) ...[
           const SizedBox(height: 14),
           const Text(
-            'Excluded Specific Ingredients',
+            'Excluded Categories & Ingredients',
             style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: Color(0xFF374151)),
           ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: _selectedAvoidedIngredients.entries.map((entry) {
-              return InputChip(
-                label: Text(entry.value),
-                onDeleted: () {
-                  setState(() => _selectedAvoidedIngredients.remove(entry.key));
-                },
-              );
-            }).toList(),
+            children: [
+              ..._selectedAvoidedCategories.map((cat) {
+                return InputChip(
+                  avatar: const Icon(Icons.category_outlined, size: 16),
+                  label: Text('Category: ${_categoryLabel(cat)}'),
+                  onDeleted: () {
+                    setState(() => _selectedAvoidedCategories.remove(cat));
+                  },
+                );
+              }),
+              ..._selectedAvoidedIngredients.entries.map((entry) {
+                return InputChip(
+                  label: Text(entry.value),
+                  onDeleted: () {
+                    setState(() => _selectedAvoidedIngredients.remove(entry.key));
+                  },
+                );
+              }),
+            ],
           ),
         ],
       ],

@@ -203,42 +203,94 @@ class _HomePageState extends State<HomePage> {
 
     return Scaffold(
       body: pages[_currentIndex],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (idx) {
-          setState(() => _currentIndex = idx);
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      floatingActionButton: FloatingActionButton(
+        shape: const CircleBorder(),
+        tooltip: 'Scan Ingredients',
+        onPressed: () => Navigator.of(context).pushNamed(SakaLutoApp.detectionRoute),
+        child: const Icon(Icons.camera_alt, size: 28),
+      ),
+      bottomNavigationBar: BottomAppBar(
+        shape: const CircularNotchedRectangle(),
+        notchMargin: 8,
+        color: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 8,
+        padding: EdgeInsets.zero,
+        height: 68,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _buildNavItem(
+              index: 0,
+              icon: Icons.home_outlined,
+              selectedIcon: Icons.home,
+              label: 'Home',
+            ),
+            _buildNavItem(
+              index: 1,
+              icon: Icons.menu_book_outlined,
+              selectedIcon: Icons.menu_book,
+              label: 'Recipes',
+            ),
+            const SizedBox(width: 48),
+            _buildNavItem(
+              index: 2,
+              icon: Icons.shopping_basket_outlined,
+              selectedIcon: Icons.shopping_basket,
+              label: 'Market List',
+              badgeCount: _marketListCount,
+            ),
+            _buildNavItem(
+              index: 3,
+              icon: Icons.person_outline,
+              selectedIcon: Icons.person,
+              label: 'Profile',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNavItem({
+    required int index,
+    required IconData icon,
+    required IconData selectedIcon,
+    required String label,
+    int badgeCount = 0,
+  }) {
+    final theme = Theme.of(context);
+    final isSelected = _currentIndex == index;
+    final color = isSelected ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant;
+    final iconWidget = Icon(isSelected ? selectedIcon : icon, color: color, size: 22);
+
+    return Expanded(
+      child: InkWell(
+        onTap: () {
+          setState(() => _currentIndex = index);
           _refreshMarketListCount();
         },
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.menu_book_outlined),
-            selectedIcon: Icon(Icons.menu_book),
-            label: 'Recipes',
-          ),
-          NavigationDestination(
-            icon: Badge.count(
-              count: _marketListCount,
-              isLabelVisible: _marketListCount > 0,
-              child: const Icon(Icons.shopping_basket_outlined),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            badgeCount > 0
+                ? Badge.count(count: badgeCount, child: iconWidget)
+                : iconWidget,
+            const SizedBox(height: 3),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: color,
+              ),
             ),
-            selectedIcon: Badge.count(
-              count: _marketListCount,
-              isLabelVisible: _marketListCount > 0,
-              child: const Icon(Icons.shopping_basket),
-            ),
-            label: 'Market List',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

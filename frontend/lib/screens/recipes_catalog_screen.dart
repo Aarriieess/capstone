@@ -579,6 +579,29 @@ class _RecipesCatalogScreenState extends State<RecipesCatalogScreen> {
                 ],
               ),
             ),
+          if (_sort == 'best_for_me')
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.auto_awesome, size: 16, color: theme.colorScheme.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Best for Me ranks safe recipes by your Nutrition Goal and dietary profile.',
+                        style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           if (_catalog != null && _catalog!.excludedSafetyCount > 0)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -604,23 +627,30 @@ class _RecipesCatalogScreenState extends State<RecipesCatalogScreen> {
             ),
           const SizedBox(height: 6),
           Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                    ? Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(_error!),
-                            const SizedBox(height: 12),
-                            FilledButton(onPressed: _loadData, child: const Text('Retry')),
-                          ],
-                        ),
-                      )
-                    : _catalog == null || _catalog!.recipes.isEmpty
-                        ? const Center(child: Text('No matching safe recipes found.'))
-                        : RefreshIndicator(
-                            onRefresh: _loadData,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              child: _isLoading
+                  ? const Center(key: ValueKey('loading'), child: CircularProgressIndicator())
+                  : _error != null
+                      ? Center(
+                          key: const ValueKey('error'),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(_error!),
+                              const SizedBox(height: 12),
+                              FilledButton(onPressed: _loadData, child: const Text('Retry')),
+                            ],
+                          ),
+                        )
+                      : _catalog == null || _catalog!.recipes.isEmpty
+                          ? const Center(
+                              key: ValueKey('empty'),
+                              child: Text('No matching safe recipes found.'),
+                            )
+                          : RefreshIndicator(
+                              key: const ValueKey('list'),
+                              onRefresh: _loadData,
                             child: ListView.separated(
                               padding: const EdgeInsets.all(16),
                               itemCount: _catalog!.recipes.length,
@@ -682,6 +712,30 @@ class _RecipesCatalogScreenState extends State<RecipesCatalogScreen> {
                                                     fontWeight: FontWeight.bold,
                                                   ),
                                                 ),
+                                                if (item.recommendationReason != null) ...[
+                                                  const SizedBox(height: 4),
+                                                  Row(
+                                                    children: [
+                                                      Icon(
+                                                        Icons.auto_awesome,
+                                                        size: 13,
+                                                        color: theme.colorScheme.primary,
+                                                      ),
+                                                      const SizedBox(width: 4),
+                                                      Expanded(
+                                                        child: Text(
+                                                          item.recommendationReason!,
+                                                          style: theme.textTheme.labelSmall?.copyWith(
+                                                            color: theme.colorScheme.primary,
+                                                            fontWeight: FontWeight.w600,
+                                                          ),
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow.ellipsis,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
                                               ],
                                             ),
                                           ),
@@ -701,6 +755,7 @@ class _RecipesCatalogScreenState extends State<RecipesCatalogScreen> {
                               },
                             ),
                           ),
+            ),
           ),
         ],
       ),

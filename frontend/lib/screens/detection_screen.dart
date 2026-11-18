@@ -160,6 +160,21 @@ class _DetectionScreenState extends State<DetectionScreen> {
               label: const Text('Choose from Gallery'),
               onPressed: () => _pickAndDetect(ImageSource.gallery),
             ),
+            const SizedBox(height: 12),
+            TextButton.icon(
+              icon: const Icon(Icons.edit_note_outlined),
+              label: const Text('Or Enter Ingredients Manually'),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const ConfirmationScreen(
+                      initialDetections: [],
+                      isManualEntry: true,
+                    ),
+                  ),
+                );
+              },
+            ),
           ],
         ),
       ),
