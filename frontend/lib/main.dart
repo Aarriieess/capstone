@@ -206,82 +206,71 @@ class _HomePageState extends State<HomePage> {
 
     return Scaffold(
       body: pages[_currentIndex],
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 86,
-          child: Stack(
-            alignment: Alignment.bottomCenter,
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _ArchedNavBarPainter(
-                    borderColor: const Color(0xFF1B5E20),
-                    backgroundColor: Colors.white,
-                    archTopOffset: 20,
-                    archRadius: 34,
-                  ),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(
+            top: BorderSide(color: Color(0xFFE5E7EB), width: 1),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 68,
+            child: Row(
+              children: [
+                _buildNavItem(
+                  index: 0,
+                  icon: Icons.home_outlined,
+                  selectedIcon: Icons.home,
+                  label: 'Home',
                 ),
-              ),
-              SizedBox(
-                height: 66,
-                child: Row(
-                  children: [
-                    _buildNavItem(
-                      index: 0,
-                      icon: Icons.home_outlined,
-                      selectedIcon: Icons.home,
-                      label: 'Home',
-                    ),
-                    _buildNavItem(
-                      index: 1,
-                      icon: Icons.menu_book_outlined,
-                      selectedIcon: Icons.menu_book,
-                      label: 'Recipes',
-                    ),
-                    const SizedBox(width: 76),
-                    _buildNavItem(
-                      index: 2,
-                      icon: Icons.shopping_basket_outlined,
-                      selectedIcon: Icons.shopping_basket,
-                      label: 'Market List',
-                      badgeCount: _marketListCount,
-                    ),
-                    _buildNavItem(
-                      index: 3,
-                      icon: Icons.person_outline,
-                      selectedIcon: Icons.person,
-                      label: 'Profile',
-                    ),
-                  ],
+                _buildNavItem(
+                  index: 1,
+                  icon: Icons.menu_book_outlined,
+                  selectedIcon: Icons.menu_book,
+                  label: 'Recipes',
                 ),
-              ),
-              Positioned(
-                top: 4,
-                child: Material(
-                  color: const Color(0xFF1B5E20),
-                  shape: const CircleBorder(),
-                  elevation: 2,
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () => Navigator.of(context).pushNamed(SakaLutoApp.detectionRoute),
-                    child: const Tooltip(
-                      message: 'Scan Ingredients',
-                      child: SizedBox(
-                        width: 58,
-                        height: 58,
-                        child: Icon(
-                          Icons.camera_alt,
-                          size: 28,
-                          color: Colors.white,
+                Expanded(
+                  child: Center(
+                    child: Material(
+                      color: const Color(0xFF1B5E20),
+                      shape: const CircleBorder(),
+                      elevation: 2,
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => Navigator.of(context).pushNamed(SakaLutoApp.detectionRoute),
+                        child: const Tooltip(
+                          message: 'Scan Ingredients',
+                          child: SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: Icon(
+                              Icons.camera_alt,
+                              size: 26,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+                _buildNavItem(
+                  index: 2,
+                  icon: Icons.shopping_basket_outlined,
+                  selectedIcon: Icons.shopping_basket,
+                  label: 'Market List',
+                  badgeCount: _marketListCount,
+                ),
+                _buildNavItem(
+                  index: 3,
+                  icon: Icons.person_outline,
+                  selectedIcon: Icons.person,
+                  label: 'Profile',
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -714,64 +703,6 @@ class _HomeTabState extends State<_HomeTab> {
         ),
       ],
     );
-  }
-}
-
-class _ArchedNavBarPainter extends CustomPainter {
-  final Color borderColor;
-  final Color backgroundColor;
-  final double archTopOffset;
-  final double archRadius;
-
-  const _ArchedNavBarPainter({
-    required this.borderColor,
-    required this.backgroundColor,
-    required this.archTopOffset,
-    required this.archRadius,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final centerX = size.width / 2;
-
-    final borderPath = Path()
-      ..moveTo(0, archTopOffset)
-      ..lineTo(centerX - archRadius, archTopOffset)
-      ..arcToPoint(
-        Offset(centerX + archRadius, archTopOffset),
-        radius: Radius.circular(archRadius),
-        clockwise: true,
-      )
-      ..lineTo(size.width, archTopOffset);
-
-    final fillPath = Path.from(borderPath)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-
-    canvas.drawPath(
-      fillPath,
-      Paint()
-        ..color = backgroundColor
-        ..style = PaintingStyle.fill,
-    );
-
-    canvas.drawPath(
-      borderPath,
-      Paint()
-        ..color = borderColor
-        ..strokeWidth = 2.0
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _ArchedNavBarPainter oldDelegate) {
-    return oldDelegate.borderColor != borderColor ||
-        oldDelegate.backgroundColor != backgroundColor ||
-        oldDelegate.archTopOffset != archTopOffset ||
-        oldDelegate.archRadius != archRadius;
   }
 }
 
