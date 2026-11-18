@@ -48,6 +48,8 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
   bool _isLoading = true;
   bool _isAdapting = false;
   String? _errorMessage;
+  String? _toastMessage;
+  bool _toastIsError = false;
 
   int _currentServings = 4;
   // Map of recipe_ingredient_id -> substitute_ingredient_id (or null if buying)
@@ -459,6 +461,40 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
                         ],
                       ),
           ),
+
+          // Visible in-sheet toast (above bottom bar)
+          if (_toastMessage != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Material(
+                color: _toastIsError ? theme.colorScheme.error : const Color(0xFF1B5E20),
+                borderRadius: BorderRadius.circular(12),
+                elevation: 2,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _toastIsError ? Icons.error_outline : Icons.check_circle_outline,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _toastMessage!,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
 
           // Bottom Action Bar
           if (_detail != null) _buildBottomBar(theme),
@@ -1106,6 +1142,18 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
     );
   }
 
+  void _showSheetToast(String message, {bool isError = false}) {
+    setState(() {
+      _toastMessage = message;
+      _toastIsError = isError;
+    });
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted && _toastMessage == message) {
+        setState(() => _toastMessage = null);
+      }
+    });
+  }
+
   Future<void> _onBuyMissingPressed() async {
     if (_detail == null) return;
     setState(() => _isAdapting = true);
@@ -1124,17 +1172,13 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
       );
       if (!mounted) return;
       setState(() => _isAdapting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Added missing ingredients for ${_detail!.name} to Market List!'),
-          backgroundColor: Colors.green,
-        ),
-      );
+      _showSheetToast('Added missing ingredients for ${_detail!.name} to Market List!');
     } catch (e) {
       if (!mounted) return;
       setState(() => _isAdapting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to add to Market List: ${e.toString().replaceFirst('Exception: ', '')}')),
+      _showSheetToast(
+        'Failed to add to Market List: ${e.toString().replaceFirst('Exception: ', '')}',
+        isError: true,
       );
     }
   }

@@ -345,7 +345,7 @@ class _HomeTabState extends State<_HomeTab> {
   String? _displayName;
   List<RecipeCatalogItem> _recommended = [];
   List<RecipeCatalogItem> _popular = [];
-  UserRecipePlanModel? _activePlan;
+  List<UserRecipePlanModel> _inProgressPlans = [];
   bool _isLoadingFeed = true;
 
   @override
@@ -373,8 +373,7 @@ class _HomeTabState extends State<_HomeTab> {
           .catchError((_) => <RecipeCatalogItem>[]);
       final activeFuture = _plansService
           .listPlans(status: 'IN_PROGRESS')
-          .then((list) => list.isNotEmpty ? list.first : null)
-          .catchError((_) => null);
+          .catchError((_) => <UserRecipePlanModel>[]);
 
       final results = await Future.wait([nameFuture, recFuture, popFuture, activeFuture]);
       if (!mounted) return;
@@ -382,7 +381,7 @@ class _HomeTabState extends State<_HomeTab> {
         _displayName = results[0] as String?;
         _recommended = results[1] as List<RecipeCatalogItem>;
         _popular = results[2] as List<RecipeCatalogItem>;
-        _activePlan = results[3] as UserRecipePlanModel?;
+        _inProgressPlans = results[3] as List<UserRecipePlanModel>;
         _isLoadingFeed = false;
       });
     } catch (_) {
@@ -488,18 +487,18 @@ class _HomeTabState extends State<_HomeTab> {
                 ],
               ),
 
-              if (_activePlan != null) ...[
+              if (_inProgressPlans.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Card(
                   color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
                   child: ListTile(
                     leading: Icon(Icons.shopping_basket, color: theme.colorScheme.primary),
                     title: Text(
-                      'In Progress: ${_activePlan!.recipeName}',
+                      'In Progress (${_inProgressPlans.length})',
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     subtitle: Text(
-                      '${_activePlan!.marketItems.where((m) => m.isChecked).length}/${_activePlan!.marketItems.length} items bought',
+                      '${_inProgressPlans.expand((p) => p.marketItems).where((m) => m.isChecked).length}/${_inProgressPlans.expand((p) => p.marketItems).length} market items bought',
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: widget.onOpenMarketList,

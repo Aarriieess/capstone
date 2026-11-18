@@ -4,6 +4,7 @@ import '../models/plans.dart';
 import '../services/plans_service.dart';
 import '../services/recipe_service.dart';
 import 'cooking_screen.dart';
+import 'recipe_preview_sheet.dart';
 
 class MarketListScreen extends StatefulWidget {
   const MarketListScreen({super.key});
@@ -113,6 +114,62 @@ class _MarketListScreenState extends State<MarketListScreen> {
     }
   }
 
+  Future<void> _openRecipePreview(UserRecipePlanModel plan) async {
+    final detail = await RecipePreviewSheet.show(
+      context,
+      recipeId: plan.recipeId,
+      confirmedIngredientIds: const [],
+    );
+    if (detail != null && mounted) {
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => CookingScreen(recipe: detail, planId: plan.planId),
+        ),
+      );
+      _load();
+    }
+  }
+
+  Future<void> _deletePlan(UserRecipePlanModel plan) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove Recipe?'),
+        content: Text('Remove ${plan.recipeName} from your Market List?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await _plansService.deletePlan(plan.planId);
+      if (!mounted) return;
+      setState(() {
+        _inProgressPlans.removeWhere((p) => p.planId == plan.planId);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Removed ${plan.recipeName} from Market List.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -194,27 +251,58 @@ class _MarketListScreenState extends State<MarketListScreen> {
                                         Row(
                                           children: [
                                             Expanded(
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    plan.recipeName,
-                                                    style: theme.textTheme.titleMedium
-                                                        ?.copyWith(fontWeight: FontWeight.bold),
+                                              child: InkWell(
+                                                borderRadius: BorderRadius.circular(8),
+                                                onTap: () => _openRecipePreview(plan),
+                                                child: Padding(
+                                                  padding: const EdgeInsets.symmetric(vertical: 2),
+                                                  child: Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    children: [
+                                                      Row(
+                                                        children: [
+                                                          Flexible(
+                                                            child: Text(
+                                                              plan.recipeName,
+                                                              style: theme.textTheme.titleMedium
+                                                                  ?.copyWith(
+                                                                fontWeight: FontWeight.bold,
+                                                                color: theme.colorScheme.primary,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          const SizedBox(width: 4),
+                                                          Icon(
+                                                            Icons.open_in_new,
+                                                            size: 14,
+                                                            color: theme.colorScheme.primary,
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      Text(
+                                                        '${plan.desiredServings} servings • $bought/${plan.marketItems.length} bought'
+                                                        '${plan.estimatedCost != null ? " • Est. ₱${plan.estimatedCost!.toStringAsFixed(2)}" : ""}',
+                                                        style: theme.textTheme.bodySmall?.copyWith(
+                                                          color: theme.colorScheme.onSurfaceVariant,
+                                                        ),
+                                                      ),
+                                                    ],
                                                   ),
-                                                  Text(
-                                                    '${plan.desiredServings} servings • $bought/${plan.marketItems.length} bought'
-                                                    '${plan.estimatedCost != null ? " • Est. ₱${plan.estimatedCost!.toStringAsFixed(2)}" : ""}',
-                                                    style: theme.textTheme.bodySmall?.copyWith(
-                                                      color: theme.colorScheme.onSurfaceVariant,
-                                                    ),
-                                                  ),
-                                                ],
+                                                ),
                                               ),
                                             ),
+                                            const SizedBox(width: 8),
                                             FilledButton.tonal(
                                               onPressed: () => _cookNow(plan),
                                               child: const Text('Cook Now'),
+                                            ),
+                                            IconButton(
+                                              icon: Icon(
+                                                Icons.delete_outline,
+                                                color: theme.colorScheme.error,
+                                              ),
+                                              tooltip: 'Remove recipe',
+                                              onPressed: () => _deletePlan(plan),
                                             ),
                                           ],
                                         ),
