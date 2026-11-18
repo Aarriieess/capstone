@@ -1050,71 +1050,64 @@ class _RecipePreviewSheetState extends State<RecipePreviewSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (patterns.isNotEmpty) ...[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                'Dietary: ',
-                style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              Expanded(
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: patterns.map((pat) {
-                    return ActionChip(
-                      avatar: const Icon(Icons.info_outline, size: 14),
-                      label: Text(pat),
-                      onPressed: () => _showDietaryExplanation(pat),
-                      visualDensity: VisualDensity.compact,
-                    );
-                  }).toList(),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-        ],
-        if (detail.allergens.isNotEmpty) ...[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                'Allergens: ',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.error,
-                ),
-              ),
-              Expanded(
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: detail.allergens.map((allergen) {
-                    return ActionChip(
-                      avatar: Icon(
-                        Icons.info_outline,
-                        size: 14,
-                        color: theme.colorScheme.error,
-                      ),
-                      label: Text(
-                        allergen,
-                        style: TextStyle(color: theme.colorScheme.error),
-                      ),
-                      side: BorderSide(
-                        color: theme.colorScheme.error.withValues(alpha: 0.45),
-                      ),
-                      backgroundColor:
-                          theme.colorScheme.errorContainer.withValues(alpha: 0.25),
-                      onPressed: () => _showAllergenExplanation(allergen),
-                      visualDensity: VisualDensity.compact,
-                    );
-                  }).toList(),
-                ),
-              ),
-            ],
+          Text(
+            'Dietary',
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: patterns.map((pat) {
+              return ActionChip(
+                avatar: const Icon(Icons.info_outline, size: 14),
+                label: Text(pat),
+                onPressed: () => _showDietaryExplanation(pat),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (detail.allergens.isNotEmpty) ...[
+          Text(
+            'Allergens',
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: theme.colorScheme.error,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: detail.allergens.map((allergen) {
+              return ActionChip(
+                avatar: Icon(
+                  Icons.info_outline,
+                  size: 14,
+                  color: theme.colorScheme.error,
+                ),
+                label: Text(
+                  _formatLabel(allergen.replaceAll('_', ' ')),
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+                side: BorderSide(
+                  color: theme.colorScheme.error.withValues(alpha: 0.45),
+                ),
+                backgroundColor:
+                    theme.colorScheme.errorContainer.withValues(alpha: 0.25),
+                onPressed: () => _showAllergenExplanation(allergen),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 8),
         ],
         Row(
           children: [
