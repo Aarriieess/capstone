@@ -107,9 +107,10 @@ def setup_test_database():
 
 
 @pytest.fixture(autouse=True)
-def isolate_test_data():
+def isolate_test_data(monkeypatch):
     """Isolate each test by clearing user/session rows before and after each test."""
     limiter.enabled = False
+    monkeypatch.setattr("app.services.auth_service.send_verification_email", lambda *args, **kwargs: None)
     yield
     if db_session.SessionLocal is not None:
         with db_session.SessionLocal() as session:
